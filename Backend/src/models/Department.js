@@ -14,8 +14,8 @@ const departmentSchema = new mongoose.Schema(
       wednesday: { type: Boolean, default: true },
       thursday: { type: Boolean, default: true },
       friday: { type: Boolean, default: true },
-      saturday: { type: Boolean, default: false },
-      sunday: { type: Boolean, default: false },
+      saturday: { type: Boolean, default: true },
+      sunday: { type: Boolean, default: true },
     },
     isDeleted: {
       type: Boolean,

@@ -419,7 +419,7 @@ const Sidebar = ({ children }) => {
     if (hasPermission("departments_calendar", "read")) {
       items.push({
         path: "/setup/departments-calendar",
-        label: "Departments & Calendar",
+        label: "Departments",
         icon: CalendarDays,
       });
     }

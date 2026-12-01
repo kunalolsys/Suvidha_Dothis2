@@ -1617,6 +1617,14 @@ const MyTask = () => {
 
     return `${day}-${month}-${year}`; // Agar slash chahiye to `${day}/${month}/${year}` karein
   };
+  const getTaskTypeLabel = (task) => {
+    if (!task) return "-";
+    if (task.taskType === "FmsInstanceTask") return "FMS";
+    if (task.taskType === "RecurringTask") return "Recurring";
+    if (task.taskType === "FutureRecurringTask") return "Future Recurring";
+    if (task.frequency) return "Recurring";
+    return "Delegation";
+  };
   const handleExport = async () => {
     try {
       setIsExporting(true);
@@ -1658,7 +1666,7 @@ const MyTask = () => {
         "Task ID": task?.TaskId || "-",
         "Task Title": task?.title || "-",
         Description: task?.description || "-",
-        Type: task?.taskType || "-",
+        Type: getTaskTypeLabel(task),
         Frequency: task?.frequency || "-",
         Status: task?.status || "-",
         Source: task?.assignedBy?.name || "Self",

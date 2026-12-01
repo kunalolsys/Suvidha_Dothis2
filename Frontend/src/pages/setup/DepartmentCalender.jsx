@@ -296,33 +296,33 @@ const DepartmentCalender = () => {
   const handleDownloadDeptTemplate = () => {
     const headers = [
       "Name",
-      "Monday",
-      "Tuesday",
-      "Wednesday",
-      "Thursday",
-      "Friday",
-      "Saturday",
-      "Sunday",
+      // "Monday",
+      // "Tuesday",
+      // "Wednesday",
+      // "Thursday",
+      // "Friday",
+      // "Saturday",
+      // "Sunday",
     ];
     const demoRow1 = [
       "Human Resources",
-      "TRUE",
-      "TRUE",
-      "TRUE",
-      "TRUE",
-      "TRUE",
-      "FALSE",
-      "FALSE",
+      // "TRUE",
+      // "TRUE",
+      // "TRUE",
+      // "TRUE",
+      // "TRUE",
+      // "FALSE",
+      // "FALSE",
     ];
     const demoRow2 = [
       "Operations",
-      "TRUE",
-      "TRUE",
-      "TRUE",
-      "TRUE",
-      "TRUE",
-      "TRUE",
-      "FALSE",
+      // "TRUE",
+      // "TRUE",
+      // "TRUE",
+      // "TRUE",
+      // "TRUE",
+      // "TRUE",
+      // "FALSE",
     ];
 
     const ws = XLSX.utils.aoa_to_sheet([headers, demoRow1, demoRow2]);
@@ -968,7 +968,7 @@ const DepartmentCalender = () => {
                     </div>
 
                     {/* Department Custom Working Week Settings */}
-                    <div className="space-y-3 border-t pt-3">
+                    {/* <div className="space-y-3 border-t pt-3">
                       <div className="flex items-center space-x-2">
                         <Checkbox
                           id="custom-dept-week"
@@ -1012,7 +1012,7 @@ const DepartmentCalender = () => {
                           ))}
                         </div>
                       )}
-                    </div>
+                    </div> */}
                   </div>
                   <DialogFooter>
                     <Button
@@ -1067,7 +1067,7 @@ const DepartmentCalender = () => {
               <TableHeader>
                 <TableRow>
                   <TableHead>DEPARTMENT</TableHead>
-                  <TableHead>SCHEDULE TYPE</TableHead>
+                  {/* <TableHead>SCHEDULE TYPE</TableHead> */}
                   {(canUpdate || canDelete) && (
                     <TableHead className="text-right">Actions</TableHead>
                   )}
@@ -1077,7 +1077,7 @@ const DepartmentCalender = () => {
                 {departments.map((dept) => (
                   <TableRow key={dept._id}>
                     <TableCell className="font-medium">{dept.name}</TableCell>
-                    <TableCell>
+                    {/* <TableCell>
                       {dept.workingWeekDays ? (
                         <Badge className="bg-purple-100 text-purple-800 border-purple-200">
                           <Settings2 className="w-3 h-3 mr-1" /> Custom Schedule
@@ -1087,7 +1087,7 @@ const DepartmentCalender = () => {
                           Global Default
                         </Badge>
                       )}
-                    </TableCell>
+                    </TableCell> */}
                     {(canUpdate || canDelete) && (
                       <TableCell className="text-right">
                         {canUpdate && (
@@ -1166,7 +1166,7 @@ const DepartmentCalender = () => {
       </Card>
 
       {/* ── CARD 2: HOLIDAYS WITH DEPARTMENT LINKING ─────────────────────── */}
-      <Card className="shadow-lg">
+      {/* <Card className="shadow-lg">
         <CardHeader>
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <CardTitle className="text-lg font-semibold">Holidays</CardTitle>
@@ -1215,7 +1215,6 @@ const DepartmentCalender = () => {
                       />
                     </div>
 
-                    {/* Scope & Department Linking */}
                     <div className="space-y-3 border-t pt-3">
                       <Label className="font-semibold text-xs text-gray-700">
                         Holiday Scope
@@ -1467,7 +1466,7 @@ const DepartmentCalender = () => {
             </div>
           </CardFooter>
         )}
-      </Card>
+      </Card> */}
 
       {/* ── DEPARTMENT BULK UPLOAD DIALOG ─────────────────────────────────── */}
       <Dialog
@@ -1499,12 +1498,12 @@ const DepartmentCalender = () => {
                     <code className="bg-gray-200 px-1 rounded">Name</code>{" "}
                     (Required, must be unique)
                   </li>
-                  <li>
+                  {/* <li>
                     <code className="bg-gray-200 px-1 rounded">
                       Monday, Tuesday... Sunday
                     </code>{" "}
                     (Optional — set TRUE/FALSE for custom working week days)
-                  </li>
+                  </li> */}
                 </ul>
                 <Button
                   variant="outline"
@@ -1745,7 +1744,7 @@ const DepartmentCalender = () => {
       </Dialog>
 
       {/* ── CARD 3: WORKING WEEK ──────────────────────────────────────────── */}
-      <Card className="shadow-lg">
+      {/* <Card className="shadow-lg">
         <CardHeader>
           <CardTitle className="text-lg font-semibold">
             Global Working Week
@@ -1779,10 +1778,10 @@ const DepartmentCalender = () => {
             </Button>
           </CardFooter>
         )}
-      </Card>
+      </Card> */}
 
       {/* ── CARD 4: SCHEDULE HOLIDAY TASK ─────────────────────────────────── */}
-      <Card className="shadow-lg">
+      {/* <Card className="shadow-lg">
         <CardHeader>
           <CardTitle className="text-lg font-semibold">
             Schedule Holiday Task
@@ -1815,7 +1814,7 @@ const DepartmentCalender = () => {
             </Button>
           </CardFooter>
         )}
-      </Card>
+      </Card> */}
     </div>
   );
 };

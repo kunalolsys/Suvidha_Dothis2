@@ -2020,12 +2020,17 @@ export const exportMYTasks = handleAsync(async (req, res) => {
   }
 
   // 📊 STAT FILTER
+  // 📊 STAT FILTER
   if (stat === "overdue") {
+    const now = new Date();
     andConditions.push({
       $or: [
         {
           taskType: "DelegationTask",
-          dueDate: { $lt: todayStart },
+          $or: [
+            { dueDate: { $lt: todayStart } },
+            { dueDate: { $lt: now }, status: "Overdue" },
+          ],
         },
         {
           taskType: "RecurringTask",
@@ -2091,12 +2096,31 @@ export const exportMYTasks = handleAsync(async (req, res) => {
 
   // 🔁 TASK TYPE
   if (taskType === "RecurringTask") {
-    // User only wants virtual upcoming recurring tasks
-    query.taskType = "__NO_TASKS__"; // impossible value
-  } else if (taskType) {
+    if (taskCategory === "upcoming") {
+      // Upcoming tab uses virtual recurring templates (Step 2)
+      query.taskType = "__NO_TASKS__";
+    } else {
+      // Today/Backlog/Completed: recurring instances are stored as DelegationTask with recurrenceTaskId
+      query.taskType = "DelegationTask";
+      andConditions.push({
+        recurrenceTaskId: { $exists: true, $ne: null },
+      });
+    }
+  } else if (taskType && taskType !== "FmsInstanceTask") {
     query.taskType = taskType;
+    if (taskType === "DelegationTask") {
+      // Optional: exclude recurring instances if user specifically selected pure DelegationTask
+      andConditions.push({
+        $or: [
+          { recurrenceTaskId: { $exists: false } },
+          { recurrenceTaskId: null },
+        ],
+      });
+    }
+  } else if (taskType === "FmsInstanceTask") {
+    query.taskType = "__NO_TASKS__"; // Only fetch from FmsInstanceTask
   } else {
-    // default hide recurring templates
+    // Default: hide parent recurring templates
     query.taskType = { $ne: "RecurringTask" };
   }
 
@@ -2468,7 +2492,13 @@ export const exportMYTasks = handleAsync(async (req, res) => {
   // 📊 STATUS / STAT FILTER
   // =========================
   if (stat === "overdue") {
-    fmsQuery.plannedDueDate = { $lt: todayStart };
+    fmsQuery.$and = fmsQuery.$and || [];
+    fmsQuery.$and.push({
+      $or: [
+        { plannedDueDate: { $lt: todayStart } },
+        { plannedDueDate: { $lt: new Date() }, status: "Overdue" },
+      ],
+    });
     fmsQuery.status = { $nin: ["Completed", "Stopped"] };
   }
 
@@ -2521,8 +2551,11 @@ export const exportMYTasks = handleAsync(async (req, res) => {
     fmsQuery.status = status;
   }
 
+  const shouldFetchFms =
+    isFmsEnabled && (!taskType || taskType === "FmsInstanceTask");
+
   const [fmsTasks, fmsTotal] = await Promise.all([
-    isFmsEnabled
+    shouldFetchFms
       ? FmsInstanceTask.find(fmsQuery)
           .populate("assignedTo", "name email department assignShift")
           .populate("assignedBy", "name email")
@@ -2532,7 +2565,7 @@ export const exportMYTasks = handleAsync(async (req, res) => {
           .lean()
       : Promise.resolve([]),
 
-    isFmsEnabled
+    shouldFetchFms
       ? FmsInstanceTask.countDocuments(fmsQuery)
       : Promise.resolve(0),
   ]);
@@ -2748,6 +2781,7 @@ export const getTaskStats = handleAsync(async (req, res) => {
   const baseConditions = [];
 
   const todayStart = startOfDay(new Date());
+  const now = new Date();
   const todayEnd = endOfDay(new Date());
 
   const moduleSettings = await ModuleSetting.find({
@@ -2837,7 +2871,10 @@ export const getTaskStats = handleAsync(async (req, res) => {
             ...(baseQuery.$and || []),
             {
               taskType: "DelegationTask",
-              dueDate: { $lt: todayStart },
+              $or: [
+                { dueDate: { $lt: todayStart } },
+                { dueDate: { $lt: now }, status: "Overdue" },
+              ],
             },
             {
               status: { $ne: "Completed" },

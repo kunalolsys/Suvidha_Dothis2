@@ -1,26 +1,33 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
+  Alert,
   App,
   Button,
   Card,
+  Col,
   Input,
   Modal,
+  Popconfirm,
+  Row,
   Select,
   Space,
+  Statistic,
   Table,
   Tabs,
   Tag,
   Typography,
 } from "antd";
 import {
+  CheckCircleOutlined,
   HistoryOutlined,
   ReloadOutlined,
   SearchOutlined,
   SwapOutlined,
+  SyncOutlined,
   TeamOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
-import api from "../lib/api"; // Apna axios instance path check karein
+import api from "../lib/api";
 import { useSelector } from "react-redux";
 import { getSubmodulePermissions } from "../utils/permissionUtils";
 
@@ -30,7 +37,7 @@ export default function UserDepartmentManager() {
   const { message } = App.useApp();
   const { permissions, isSuper } = useSelector((state) => state.permissions);
 
-  const { canCreate, canUpdate, canDelete } = getSubmodulePermissions(
+  const { canUpdate } = getSubmodulePermissions(
     permissions,
     "user_department_sync",
     isSuper,
@@ -47,35 +54,54 @@ export default function UserDepartmentManager() {
   const [search, setSearch] = useState("");
   const [filterDept, setFilterDept] = useState(undefined);
 
-  // Confirm Modal State
+  // Single User Confirm Modal State
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
   const [targetDeptId, setTargetDeptId] = useState(undefined);
   const [remarks, setRemarks] = useState("");
 
-  const fetchUsersAndDepartments = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await api.get("/user-departments/users-list", {
-        params: {
-          search: search || undefined,
-          departmentId: filterDept || undefined,
-        },
-      });
-      setUsers(res.data?.data?.users || []);
-      setDepartments(res.data?.data?.departments || []);
-    } catch (err) {
-      message.error(err.response?.data?.message || "Failed to load users.");
-    } finally {
-      setLoading(false);
-    }
-  }, [search, filterDept, message]);
+  // FTEN Data Sync & Summary State
+  const [syncingFten, setSyncingFten] = useState(false);
+  const [syncResult, setSyncResult] = useState(null);
+  const [syncModalOpen, setSyncModalOpen] = useState(false);
+
+  const newDeptName = useMemo(() => {
+    if (!targetDeptId) return "Unassigned";
+    return (
+      departments.find((d) => String(d._id) === String(targetDeptId))?.name ||
+      "Unassigned"
+    );
+  }, [departments, targetDeptId]);
+
+  const fetchUsersAndDepartments = useCallback(
+    async (overrideSearch = search, overrideDept = filterDept) => {
+      setLoading(true);
+      try {
+        const res = await api.get("/user-departments/users-list", {
+          params: {
+            search: overrideSearch?.trim() || undefined,
+            departmentId: overrideDept || undefined,
+            _t: Date.now(),
+          },
+        });
+        setUsers(res.data?.data?.users || []);
+        setDepartments(res.data?.data?.departments || []);
+      } catch (err) {
+        message.error(err.response?.data?.message || "Failed to load users.");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [search, filterDept, message],
+  );
 
   const fetchLogs = useCallback(async () => {
     setLogsLoading(true);
     try {
-      const res = await api.get("/user-departments/department-logs");
+      const res = await api.get("/user-departments/department-logs", {
+        params: { _t: Date.now() },
+      });
       setLogs(res.data?.data || []);
     } catch (err) {
       message.error(err.response?.data?.message || "Failed to load logs.");
@@ -86,49 +112,88 @@ export default function UserDepartmentManager() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      fetchUsersAndDepartments();
-    }, 300);
+      fetchUsersAndDepartments(search, filterDept);
+    }, 250);
     return () => clearTimeout(timer);
-  }, [fetchUsersAndDepartments]);
+  }, [search, filterDept, fetchUsersAndDepartments]);
 
   useEffect(() => {
-    if (activeTab === "logs") {
-      fetchLogs();
-    }
+    fetchLogs();
   }, [activeTab, fetchLogs]);
+
+  const resetChangeModal = () => {
+    setModalOpen(false);
+    setSelectedUser(null);
+    setTargetDeptId(undefined);
+    setRemarks("");
+  };
 
   const openChangeModal = (userRecord, newDeptId) => {
     const currentDeptId = userRecord.department?._id || null;
-    if ((newDeptId || null) === currentDeptId) return;
+    const normalizedNewId = newDeptId || null;
+    if (normalizedNewId === currentDeptId) return;
 
     setSelectedUser(userRecord);
-    setTargetDeptId(newDeptId || null);
+    setTargetDeptId(normalizedNewId);
     setRemarks("");
     setModalOpen(true);
   };
 
   const handleConfirmDepartmentUpdate = async () => {
     if (!selectedUser) return;
+
+    const userSnapshot = selectedUser;
+    const targetIdSnapshot = targetDeptId;
+    const resolvedNewDeptObj = targetIdSnapshot
+      ? departments.find((d) => String(d._id) === String(targetIdSnapshot)) || {
+          _id: targetIdSnapshot,
+          name: newDeptName,
+        }
+      : null;
+
     setSubmitting(true);
+
     try {
       const res = await api.put(
-        `/user-departments/users/${selectedUser._id}/department`,
+        `/user-departments/users/${userSnapshot._id}/department`,
         {
-          newDepartmentId: targetDeptId,
+          newDepartmentId: targetIdSnapshot,
           remarks,
         },
       );
 
       if (res.data?.success) {
-        message.success(res.data?.message || "Department & tasks updated!");
-        setModalOpen(false);
-        setSelectedUser(null);
-        setTargetDeptId(undefined);
-        setRemarks("");
+        const logData = res.data?.data?.log;
 
-        // Refresh tables in background
-        fetchUsersAndDepartments();
-        fetchLogs();
+        // Instant UI update
+        setUsers((prevUsers) => {
+          if (
+            filterDept &&
+            String(targetIdSnapshot || "") !== String(filterDept)
+          ) {
+            return prevUsers.filter(
+              (u) => String(u._id) !== String(userSnapshot._id),
+            );
+          }
+          return prevUsers.map((u) =>
+            String(u._id) === String(userSnapshot._id)
+              ? { ...u, department: resolvedNewDeptObj }
+              : u,
+          );
+        });
+
+        if (logData) {
+          setLogs((prevLogs) => [logData, ...prevLogs]);
+        }
+
+        message.success(res.data?.message || "Department & tasks updated!");
+
+        await Promise.all([
+          fetchUsersAndDepartments(search, filterDept),
+          fetchLogs(),
+        ]);
+      } else {
+        message.error(res.data?.message || "Failed to update department.");
       }
     } catch (err) {
       message.error(
@@ -136,14 +201,51 @@ export default function UserDepartmentManager() {
       );
     } finally {
       setSubmitting(false);
+      resetChangeModal();
     }
+  };
+
+  const handleSyncFromFtenData = async () => {
+    setSyncingFten(true);
+    try {
+      const res = await api.post("/user-departments/sync-ften-data");
+      if (res.data?.success) {
+        setSyncResult({
+          message: res.data.message,
+          ...(res.data.data || {}),
+        });
+        setSyncModalOpen(true);
+
+        await Promise.all([
+          fetchUsersAndDepartments(search, filterDept),
+          fetchLogs(),
+        ]);
+      } else {
+        message.error(res.data?.message || "FTEN Data sync failed.");
+      }
+    } catch (err) {
+      message.error(
+        err.response?.data?.message ||
+          "Failed to sync departments from FTEN Data API.",
+      );
+    } finally {
+      setSyncingFten(false);
+    }
+  };
+
+  const handleManualRefresh = async () => {
+    await Promise.all([
+      fetchUsersAndDepartments(search, filterDept),
+      fetchLogs(),
+    ]);
+    message.success("Data refreshed");
   };
 
   const userColumns = [
     {
       title: "Sr. No.",
       key: "srNo",
-      width: 80,
+      width: 75,
       align: "center",
       render: (_, __, idx) => idx + 1,
     },
@@ -162,6 +264,7 @@ export default function UserDepartmentManager() {
     {
       title: "Role",
       key: "role",
+      width: 150,
       render: (_, record) => (
         <Tag color="blue">{record.role?.name || "N/A"}</Tag>
       ),
@@ -169,9 +272,12 @@ export default function UserDepartmentManager() {
     {
       title: "Current Department",
       key: "currentDept",
+      width: 190,
       render: (_, record) =>
         record.department?.name ? (
-          <Tag color="purple">{record.department.name}</Tag>
+          <Tag color="purple" style={{ fontWeight: 500 }}>
+            {record.department.name}
+          </Tag>
         ) : (
           <Tag color="default">Unassigned</Tag>
         ),
@@ -182,12 +288,13 @@ export default function UserDepartmentManager() {
       width: 280,
       render: (_, record) => (
         <Select
+          key={`${record._id}-${record.department?._id || "none"}`}
           showSearch
           allowClear
           placeholder="Select Department"
           optionFilterProp="label"
           style={{ width: "100%" }}
-          disabled={!canUpdate}
+          disabled={!canUpdate || submitting}
           value={record.department?._id || undefined}
           onChange={(val) => openChangeModal(record, val)}
           options={departments.map((d) => ({
@@ -204,7 +311,7 @@ export default function UserDepartmentManager() {
       title: "Date & Time",
       dataIndex: "createdAt",
       key: "createdAt",
-      width: 180,
+      width: 185,
       render: (val) => dayjs(val).format("DD MMM YYYY, hh:mm A"),
     },
     {
@@ -238,6 +345,7 @@ export default function UserDepartmentManager() {
       dataIndex: "updatedTasksCount",
       key: "updatedTasksCount",
       align: "center",
+      width: 145,
       render: (count) => (
         <Tag color="geekblue" style={{ fontWeight: 600 }}>
           {count} Tasks Synced
@@ -257,12 +365,46 @@ export default function UserDepartmentManager() {
     },
   ];
 
-  const newDeptName =
-    departments.find((d) => d._id === targetDeptId)?.name || "Unassigned";
+  const syncDetailsColumns = [
+    {
+      title: "#",
+      width: 55,
+      align: "center",
+      render: (_, __, idx) => idx + 1,
+    },
+    {
+      title: "Employee Code",
+      dataIndex: "employeeCode",
+      key: "employeeCode",
+      width: 130,
+      render: (code) => <Tag color="blue">{code || "-"}</Tag>,
+    },
+    {
+      title: "Employee Name",
+      dataIndex: "name",
+      key: "name",
+      render: (name) => <Text strong>{name}</Text>,
+    },
+    {
+      title: "Assigned Department",
+      dataIndex: "newDepartment",
+      key: "newDepartment",
+      render: (dept) => <Tag color="green">{dept}</Tag>,
+    },
+    {
+      title: "Tasks Synced",
+      dataIndex: "tasksSynced",
+      key: "tasksSynced",
+      align: "center",
+      width: 120,
+      render: (cnt) => <Tag color="geekblue">{cnt}</Tag>,
+    },
+  ];
 
   return (
     <div style={{ padding: 20, background: "#f8fafc", minHeight: "100vh" }}>
-      <Card style={{ borderRadius: 12 }}>
+      <Card style={{ borderRadius: 12, boxShadow: "0 1px 4px rgba(0,0,0,0.05)" }}>
+        {/* Header Bar */}
         <div
           style={{
             display: "flex",
@@ -282,16 +424,80 @@ export default function UserDepartmentManager() {
               existing tasks and records an audit log.
             </Text>
           </div>
-          <Button
-            icon={<ReloadOutlined />}
-            onClick={() => {
-              fetchUsersAndDepartments();
-              if (activeTab === "logs") fetchLogs();
-            }}
-          >
-            Refresh
-          </Button>
+          <Space wrap>
+            <Button
+              icon={<ReloadOutlined spin={loading || logsLoading} />}
+              onClick={handleManualRefresh}
+              loading={loading || logsLoading}
+            >
+              Refresh
+            </Button>
+            {canUpdate && (
+              <Popconfirm
+                title="Sync Departments from FTEN Data?"
+                description="This will match existing users by employee code/phone, update their department from FTEN location, and sync all assigned tasks."
+                onConfirm={handleSyncFromFtenData}
+                okText="Yes, Sync Now"
+                cancelText="Cancel"
+                okButtonProps={{
+                  loading: syncingFten,
+                  style: { background: "#4f46e5", borderColor: "#4f46e5" },
+                }}
+              >
+                <Button
+                  type="primary"
+                  icon={<SyncOutlined spin={syncingFten} />}
+                  loading={syncingFten}
+                  style={{
+                    background: "#4f46e5",
+                    borderColor: "#4f46e5",
+                    borderRadius: 8,
+                    fontWeight: 600,
+                  }}
+                >
+                  {syncingFten ? "Syncing FTEN Data..." : "Sync FTEN Data"}
+                </Button>
+              </Popconfirm>
+            )}
+          </Space>
         </div>
+
+        {/* FTEN Data Sync Summary Banner */}
+        {syncResult && (
+          <Alert
+            type="success"
+            showIcon
+            closable
+            onClose={() => setSyncResult(null)}
+            style={{ marginBottom: 16, borderRadius: 8 }}
+            message={
+              <Space wrap>
+                <Text strong>{syncResult.message}</Text>
+                <Tag color="blue">
+                  Matched: {syncResult.matchedUsers ?? 0} /{" "}
+                  {syncResult.totalFtenRecords ?? 0}
+                </Tag>
+                <Tag color="default">
+                  Unchanged: {syncResult.skippedSameDept ?? 0}
+                </Tag>
+                {syncResult.createdDepartments?.length > 0 && (
+                  <Tag color="purple">
+                    New Depts: {syncResult.createdDepartments.join(", ")}
+                  </Tag>
+                )}
+              </Space>
+            }
+            action={
+              <Button
+                size="small"
+                type="link"
+                onClick={() => setSyncModalOpen(true)}
+              >
+                View Details ({syncResult.updatedDetails?.length || 0})
+              </Button>
+            }
+          />
+        )}
 
         <Tabs
           activeKey={activeTab}
@@ -345,7 +551,7 @@ export default function UserDepartmentManager() {
               key: "logs",
               label: (
                 <span>
-                  <HistoryOutlined /> Department Change Logs
+                  <HistoryOutlined /> Department Change Logs ({logs.length})
                 </span>
               ),
               children: (
@@ -363,16 +569,20 @@ export default function UserDepartmentManager() {
         />
       </Card>
 
-      {/* Confirmation Modal */}
+      {/* Single User Confirmation Modal */}
       <Modal
         open={modalOpen}
+        destroyOnHidden
+        maskClosable={!submitting}
         title={
           <Space>
             <SwapOutlined style={{ color: "#4f46e5" }} />
             <span>Confirm Department Change</span>
           </Space>
         }
-        onCancel={() => setModalOpen(false)}
+        onCancel={() => {
+          if (!submitting) resetChangeModal();
+        }}
         onOk={handleConfirmDepartmentUpdate}
         confirmLoading={submitting}
         okText="Update Department & Sync Tasks"
@@ -418,6 +628,121 @@ export default function UserDepartmentManager() {
                 value={remarks}
                 onChange={(e) => setRemarks(e.target.value)}
                 style={{ marginTop: 4 }}
+              />
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* FTEN Data Sync Report Modal */}
+      <Modal
+        open={syncModalOpen}
+        width={760}
+        onCancel={() => setSyncModalOpen(false)}
+        footer={[
+          <Button
+            key="close"
+            type="primary"
+            onClick={() => setSyncModalOpen(false)}
+            style={{ background: "#4f46e5", borderColor: "#4f46e5" }}
+          >
+            Done
+          </Button>,
+        ]}
+        title={
+          <Space>
+            <CheckCircleOutlined style={{ color: "#16a34a", fontSize: 18 }} />
+            <span>FTEN Data Department Sync Summary</span>
+          </Space>
+        }
+      >
+        {syncResult && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <Row gutter={[12, 12]}>
+              <Col xs={12} sm={6}>
+                <Card size="small" style={{ background: "#f8fafc" }}>
+                  <Statistic
+                    title="FTEN Records"
+                    value={syncResult.totalFtenRecords ?? 0}
+                    valueStyle={{ fontSize: 20, fontWeight: 700 }}
+                  />
+                </Card>
+              </Col>
+              <Col xs={12} sm={6}>
+                <Card size="small" style={{ background: "#eff6ff" }}>
+                  <Statistic
+                    title="Matched Users"
+                    value={syncResult.matchedUsers ?? 0}
+                    valueStyle={{
+                      fontSize: 20,
+                      fontWeight: 700,
+                      color: "#1d4ed8",
+                    }}
+                  />
+                </Card>
+              </Col>
+              <Col xs={12} sm={6}>
+                <Card size="small" style={{ background: "#f0fdf4" }}>
+                  <Statistic
+                    title="Users Updated"
+                    value={syncResult.updatedUsersCount ?? 0}
+                    valueStyle={{
+                      fontSize: 20,
+                      fontWeight: 700,
+                      color: "#15803d",
+                    }}
+                  />
+                </Card>
+              </Col>
+              <Col xs={12} sm={6}>
+                <Card size="small" style={{ background: "#faf5ff" }}>
+                  <Statistic
+                    title="Tasks Synced"
+                    value={syncResult.totalTasksSynced ?? 0}
+                    valueStyle={{
+                      fontSize: 20,
+                      fontWeight: 700,
+                      color: "#6d28d9",
+                    }}
+                  />
+                </Card>
+              </Col>
+            </Row>
+
+            {syncResult.createdDepartments?.length > 0 && (
+              <div
+                style={{
+                  background: "#faf5ff",
+                  border: "1px solid #e9d5ff",
+                  borderRadius: 8,
+                  padding: "10px 14px",
+                }}
+              >
+                <Text strong style={{ display: "block", marginBottom: 6 }}>
+                  New Departments Created (
+                  {syncResult.createdDepartments.length}):
+                </Text>
+                <Space wrap>
+                  {syncResult.createdDepartments.map((dept) => (
+                    <Tag key={dept} color="purple">
+                      + {dept}
+                    </Tag>
+                  ))}
+                </Space>
+              </div>
+            )}
+
+            <div>
+              <Text strong style={{ display: "block", marginBottom: 8 }}>
+                Updated Employees ({syncResult.updatedDetails?.length || 0})
+              </Text>
+              <Table
+                rowKey={(r, idx) => `${r.userId}-${idx}`}
+                size="small"
+                dataSource={syncResult.updatedDetails || []}
+                columns={syncDetailsColumns}
+                pagination={{ pageSize: 8, showSizeChanger: false }}
+                scroll={{ y: 280 }}
               />
             </div>
           </div>

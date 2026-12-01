@@ -82,7 +82,7 @@ async function ensureOpenDepartment() {
         thursday: true,
         friday: true,
         saturday: true,
-        sunday: false,
+        sunday: true,
       },
     });
     console.log("Open Department created.");
