@@ -193,6 +193,14 @@ function App() {
                     </PermissionRoute>
                   }
                 />
+                <Route
+                  path="/my-day/pc-view"
+                  element={
+                    <PermissionRoute requiredPermission="role_view">
+                      <PCView />
+                    </PermissionRoute>
+                  }
+                />
                 <Route path="/user/:userId" element={<UserTaskHistory />} />
 
                 {/* 3. Delegation Tasks & Reassignment */}

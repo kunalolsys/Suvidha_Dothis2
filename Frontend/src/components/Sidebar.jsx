@@ -275,6 +275,7 @@ const Sidebar = ({ children }) => {
     // if (name.includes("owner")) return "Owner View";
     if (name.includes("admin")) return "Admin View";
     if (name.includes("delegator")) return "Delegator View";
+    if (name.includes("pc")) return "PC View";
     return "";
   }, [user]);
 
@@ -299,11 +300,15 @@ const Sidebar = ({ children }) => {
     }
 
     if (hasPermission("role_view", "read") && managerViewLabel) {
+      let viewPath = "/my-day/view";
+      if (managerViewLabel === "Delegator View") {
+        viewPath = "/my-day/delegator-view";
+      } else if (managerViewLabel === "PC View") {
+        viewPath = "/my-day/pc-view";
+      }
+
       baseLinks.push({
-        path:
-          managerViewLabel === "Delegator View"
-            ? "/my-day/delegator-view"
-            : "/my-day/view",
+        path: viewPath,
         label: managerViewLabel,
         icon: Eye,
       });

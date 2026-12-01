@@ -595,6 +595,7 @@ const PCView = () => {
     totalTasks,
   } = useSelector((state) => state.myTasks);
   const { currentUser } = useSelector((state) => state.users);
+  const isPCRole = currentUser?.role?.name?.trim().toLowerCase() === "pc";
   const { socket } = useSocket();
 
   const location = useLocation();
@@ -742,7 +743,7 @@ const PCView = () => {
     };
   }, [socket]);
 
-  const viewHeading = "Delegator View";
+  const viewHeading = !isPCRole ? "Delegator View" : "PC View";
 
   // --- Initial Data Load (Task Counts) ---
   useEffect(() => {
@@ -1009,7 +1010,7 @@ const PCView = () => {
           </div>
         </TableHead>
 
-        <TableHead>Actions</TableHead>
+        {!isPCRole && <TableHead>Actions</TableHead>}
         <TableHead>Task Title</TableHead>
         <TableHead>Description</TableHead>
 
@@ -1080,20 +1081,22 @@ const PCView = () => {
         </TableCell>
         <TableCell>{task.TaskId || "-"}</TableCell>
         <TableCell>{getStatusBadge(task.status)}</TableCell>
-        <TableCell className="whitespace-nowrap">
-          <TodayTaskActions
-            activeTab={activeTab}
-            task={task}
-            onChecklist={handleChecklistClick}
-            onFillForm={handleFillFormClick}
-            setSelectedQueryTask={setSelectedQueryTask}
-            setQueryDrawerOpen={setQueryDrawerOpen}
-            unreadCount={unreadMap[task.conversationId] || 0}
-            setUnreadMap={setUnreadMap}
-            setReopenTask={setReopenTask}
-            setReopenModalOpen={setReopenModalOpen}
-          />
-        </TableCell>
+        {!isPCRole && (
+          <TableCell className="whitespace-nowrap">
+            <TodayTaskActions
+              activeTab={activeTab}
+              task={task}
+              onChecklist={handleChecklistClick}
+              onFillForm={handleFillFormClick}
+              setSelectedQueryTask={setSelectedQueryTask}
+              setQueryDrawerOpen={setQueryDrawerOpen}
+              unreadCount={unreadMap[task.conversationId] || 0}
+              setUnreadMap={setUnreadMap}
+              setReopenTask={setReopenTask}
+              setReopenModalOpen={setReopenModalOpen}
+            />
+          </TableCell>
+        )}
         <TableCell className="font-medium">
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2 flex-wrap">
