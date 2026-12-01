@@ -428,6 +428,13 @@ const Sidebar = ({ children }) => {
     if (hasPermission("users", "read")) {
       items.push({ path: "/setup/users", label: "Users", icon: Users2 });
     }
+    if (hasPermission("user_department_sync", "read")) {
+      items.push({
+        path: "/setup/user-department-sync",
+        label: "User Department & Task Sync",
+        icon: UserSwitchOutlined,
+      });
+    }
     if (
       hasPermission("company_setup", "read") &&
       isModuleEnabled("COMPANY_SETUP")

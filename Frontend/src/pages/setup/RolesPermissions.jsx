@@ -64,6 +64,9 @@ const isActionDisabledForSubmodule = (submoduleKey, actionKey) => {
   ) {
     return actionKey !== "read" && actionKey !== "update";
   }
+  if (submoduleKey === "user_department_sync") {
+    return actionKey !== "update";
+  }
   if (submoduleKey === "launch_fms" || submoduleKey === "task_buckets") {
     return actionKey !== "read" && actionKey !== "create";
   }
@@ -148,8 +151,8 @@ const RolesPermissions = () => {
     if (typeof reduxPermissions === "object" && reduxPermissions !== null) {
       return Boolean(
         reduxPermissions["roles_permissions_view"] ||
-          reduxPermissions["roles_permissions_read"] ||
-          reduxPermissions["roles_permissions"],
+        reduxPermissions["roles_permissions_read"] ||
+        reduxPermissions["roles_permissions"],
       );
     }
 
@@ -637,7 +640,8 @@ const RolesPermissions = () => {
     return usersList.filter((u) => {
       if (
         onlyCustomizedFilter &&
-        (!Array.isArray(u.customPermissions) || u.customPermissions.length === 0)
+        (!Array.isArray(u.customPermissions) ||
+          u.customPermissions.length === 0)
       ) {
         return false;
       }

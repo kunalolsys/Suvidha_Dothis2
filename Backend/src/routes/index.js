@@ -21,6 +21,7 @@ import decisionRoutes from "./decisionStepRoutes.js";
 import openFormImportRoutes from "./openFormImportRoutes.js";
 import taskExtensionRoutes from "./taskExtensionRoutes.js";
 import recurringMonitorRoutes from "./recurringMonitorRoutes.js";
+import userDepartmentRoutes from "./userDepartmentRoutes.js";
 
 import { moduleGate } from "../middleware/moduleGate.js";
 import { generateRecurringTasks } from "../cron/assignRecurringTask.js";
@@ -62,6 +63,7 @@ router.use("/open-forms", openFormRoutes);
 router.use("/task-buckets", taskBucketsRoutes);
 
 router.use("/task-audience-masters", taskAudienceMastersRoutes);
+router.use("/user-departments", userDepartmentRoutes);
 
 router.use("/email", emailRoutes);
 router.use("/task-buckets-req", taskBucketsReqRoutes);

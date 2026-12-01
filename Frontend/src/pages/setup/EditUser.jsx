@@ -383,6 +383,7 @@ const EditUser = () => {
                   )}
               </Label>
               <Select
+                disabled
                 key={`dept-${formik.values.department}`} // 🟢 KEY PROP FIX: Options milne par Select ko remount karega
                 onValueChange={(value) =>
                   formik.setFieldValue("department", value)

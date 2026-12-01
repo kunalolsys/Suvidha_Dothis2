@@ -265,7 +265,6 @@ export const generateRecurringTasks = async (recurringTaskId = null) => {
         let shiftDueEnd;
 
         if (task.taskEndDays) {
-          // Pass department context for department working schedule and holiday checks
           shiftDueEnd = await addWorkingDays(
             todayShiftStart,
             task.taskEndDays,
@@ -273,17 +272,10 @@ export const generateRecurringTasks = async (recurringTaskId = null) => {
             {},
             taskDeptId,
           );
-        } else if (task.endDate) {
-          shiftDueEnd = new Date(todayShiftStart);
-          const recurringEnd = new Date(task.endDate);
-
-          shiftDueEnd.setHours(
-            recurringEnd.getHours(),
-            recurringEnd.getMinutes(),
-            recurringEnd.getSeconds(),
-            recurringEnd.getMilliseconds(),
-          );
+          // FIX 1: Working days add hone ke baad time ko shift ke endTime par set karein (subah start time par nahi)
+          shiftDueEnd = snapToShiftTime(shiftDueEnd, workShift, false);
         } else {
+          // FIX 2: task.endDate ke midnight/morning hours copy karne ke bajaye seedha shift ke endTime par set karein
           shiftDueEnd = snapToShiftTime(todayShiftStart, workShift, false);
         }
 

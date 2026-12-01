@@ -93,6 +93,7 @@ export const SYSTEM_MODULES = [
       { key: "departments_calendar", label: "Departments & Calendar" },
       { key: "work_shifts", label: "Work Shifts" },
       { key: "users", label: "Users" },
+      { key: "user_department_sync", label: "User Department & Task Sync" },
       { key: "company_setup", label: "Company Setup" },
     ],
   },

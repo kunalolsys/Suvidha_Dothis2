@@ -74,6 +74,7 @@ import UserExtendTasksList from "./components/UserExtendTasksList";
 import TaskBucketAgingMaster from "./components/TaskBucketAgingMaster";
 import OpenFormBucketMaster from "./components/OpenFormBucketMaster";
 import RecurringTaskMonitor from "./pages/RecurringTaskMonitor";
+import UserDepartmentManager from "./components/UserDepartmentManager";
 
 function App() {
   const [isSessionTimeoutModalOpen, setIsSessionTimeoutModalOpen] =
@@ -482,8 +483,19 @@ function App() {
                     //   isSuperOnly={true}
                     //   requiredPermission="module_setting"
                     // >
-                      <OpenFormBucketMaster />
+                    <OpenFormBucketMaster />
                     // </PermissionRoute>
+                  }
+                />
+                <Route
+                  path="/setup/user-department-sync"
+                  element={
+                    <PermissionRoute
+                      // isSuperOnly={true}
+                      requiredPermission="user_department_sync"
+                    >
+                      <UserDepartmentManager />
+                    </PermissionRoute>
                   }
                 />
                 <Route
@@ -493,7 +505,7 @@ function App() {
                     //   isSuperOnly={true}
                     //   requiredPermission="module_setting"
                     // >
-                      <RecurringTaskMonitor />
+                    <RecurringTaskMonitor />
                     // </PermissionRoute>
                   }
                 />
