@@ -25,6 +25,7 @@ import userDepartmentRoutes from "./userDepartmentRoutes.js";
 
 import { moduleGate } from "../middleware/moduleGate.js";
 import { generateRecurringTasks } from "../cron/assignRecurringTask.js";
+import { migrateToSingleGeneralShift } from "../controllers/migrationController.js";
 
 const router = express.Router();
 
@@ -87,4 +88,5 @@ router.post("/trigger-recurring-cron", async (req, res, next) => {
     next(error);
   }
 });
+router.post("/migrate-general-shift", migrateToSingleGeneralShift);
 export default router;

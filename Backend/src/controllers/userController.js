@@ -228,7 +228,7 @@ export const exportUsers = handleAsync(async (req, res) => {
     Department: Array.isArray(u.department)
       ? u.department.map((d) => d.name).join(", ")
       : u.department?.name || "",
-    Shift: u.assignShift?.name || "",
+    // Shift: u.assignShift?.name || "",
     "Telegram Username": u.telegramUserName || "", // 🟢 Telegram Username Field
     "Telegram Chat ID": u.telegramChatId || "", // 🟢 Telegram Username Field
     "Telegram Notifications": u.telegramNotificationsEnabled
@@ -708,19 +708,14 @@ export const importUsersCSV = handleAsync(async (req, res, next) => {
   });
 
   // 2. Pre-fetch Masters & Existing Users
-  const [allRoles, allShifts, allDepartments, existingUsers] =
-    await Promise.all([
-      Role.find({}),
-      WorkShift.find({ isDeleted: false }),
-      Department.find({ isDeleted: false }),
-      User.find({ isDeleted: false }),
-    ]);
+  const [allRoles, allDepartments, existingUsers] = await Promise.all([
+    Role.find({}),
+    Department.find({ isDeleted: false }),
+    User.find({ isDeleted: false }),
+  ]);
 
   const roleMap = new Map(
     allRoles.map((r) => [r.name.trim().toLowerCase(), r]),
-  );
-  const shiftMap = new Map(
-    allShifts.map((s) => [s.name.trim().toLowerCase(), s._id]),
   );
   const deptMap = new Map(
     allDepartments.map((d) => [d.name.trim().toLowerCase(), d._id]),
@@ -768,7 +763,6 @@ export const importUsersCSV = handleAsync(async (req, res, next) => {
     const password = (row.Password || "").trim();
     const empCode = (row["Employee Code"] || row["Employee"] || "").trim();
     const roleName = (row.Role || "").trim().toLowerCase();
-    const shiftName = (row.Shift || "").trim().toLowerCase();
     const deptString = (row.Departme || row.Department || "").trim();
 
     // 🟢 Telegram Fields Extraction
@@ -810,19 +804,11 @@ export const importUsersCSV = handleAsync(async (req, res, next) => {
     }
 
     const matchedRoleObj = roleMap.get(roleName);
-    const shiftId = shiftMap.get(shiftName);
 
     if (!matchedRoleObj) {
       errorRows.push({
         ...row,
         "Error Reason": `Role '${row.Role}' not found in system.`,
-      });
-      continue;
-    }
-    if (!shiftId) {
-      errorRows.push({
-        ...row,
-        "Error Reason": `Shift '${row.Shift}' not found in system.`,
       });
       continue;
     }
@@ -855,9 +841,8 @@ export const importUsersCSV = handleAsync(async (req, res, next) => {
         department: singleDeptId,
         role: matchedRoleObj._id,
         reportingManager: resolvedReportingManager,
-        assignShift: shiftId,
         password: password || undefined,
-        telegramChatId: telegramChatId || undefined, // 👈 Optional
+        telegramChatId: telegramChatId || undefined,
         telegramUserName: telegramUserName || null,
         telegramNotificationsEnabled,
       },
@@ -885,8 +870,7 @@ export const importUsersCSV = handleAsync(async (req, res, next) => {
           "department",
           "role",
           "reportingManager",
-          "assignShift",
-          "telegramChatId", // 👈 Added
+          "telegramChatId",
           "telegramUserName",
           "telegramNotificationsEnabled",
         ];

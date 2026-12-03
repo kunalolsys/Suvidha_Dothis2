@@ -106,7 +106,7 @@ const AddUser = () => {
       }),
 
       role: Yup.string().required("Role is required"),
-      assignShift: Yup.string().required("Assign Shift is required"),
+      // assignShift: Yup.string().required("Assign Shift is required"),
 
       password: Yup.string()
         .min(6, "Minimum 6 characters")
@@ -396,7 +396,7 @@ const AddUser = () => {
               )}
             </div>
 
-            <div className="space-y-2">
+            {/* <div className="space-y-2">
               <Label htmlFor="assignShift">
                 Assign Shift<span className="text-red-500">*</span>
               </Label>
@@ -427,7 +427,7 @@ const AddUser = () => {
                   {formik.errors.assignShift}
                 </span>
               )}
-            </div>
+            </div> */}
 
             <div className="space-y-2">
               <Label htmlFor="password">

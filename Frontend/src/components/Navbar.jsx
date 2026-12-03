@@ -120,7 +120,7 @@ const Navbar = () => {
               👤 {role || "No Role"}
             </span>
           )}
-          {user && (
+          {/* {user && (
             <div className="flex items-center gap-2">
               <span
                 className={`relative flex h-3 w-3 ${
@@ -146,7 +146,7 @@ const Navbar = () => {
                 {formatTime12Hour(user.assignShift.endTime)}
               </span>
             </div>
-          )}
+          )} */}
         </div>
 
         {/* Right Side - Welcome Message and Profile */}

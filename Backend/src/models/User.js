@@ -2,7 +2,7 @@ import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
 import Counter from "./Counter.js";
 import { submodulePermissionSchema } from "./Role.js";
-
+import WorkShift from "./WorkShift.js";
 const userSchema = new mongoose.Schema(
   {
     srNo: {
@@ -87,7 +87,7 @@ const userSchema = new mongoose.Schema(
     assignShift: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "WorkShift",
-      required: true,
+      default: null,
     },
     password: {
       type: String,
@@ -142,7 +142,27 @@ const userSchema = new mongoose.Schema(
 // userSchema.index({ email: 1 }, { unique: true, partialFilterExpression: { isDeleted: false } });
 // Unique companyCode when present
 // userSchema.index({ companyCode: 1 }, { unique: true, sparse: true });
+// Auto-assign the single "General" shift whenever a user is created/saved without a shift
+userSchema.pre("validate", async function (next) {
+  if (!this.assignShift) {
+    let generalShift = await WorkShift.findOne({
+      name: "General",
+      isDeleted: false,
+    });
 
+    // Fallback: if seeder hasn't run yet, create the single General shift automatically
+    if (!generalShift) {
+      generalShift = await WorkShift.create({
+        name: "General",
+        startTime: "09:00",
+        endTime: "23:00",
+      });
+    }
+
+    this.assignShift = generalShift._id;
+  }
+  next();
+});
 // Auto-increment Sr. No
 userSchema.pre("save", async function (next) {
   if (this.isNew) {

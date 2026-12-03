@@ -243,7 +243,7 @@ const Users = () => {
       "Phone",
       "Role",
       "Department",
-      "Shift",
+      // "Shift",
       "Password",
       "Telegram Username",
       "Telegram Notifications",
@@ -408,12 +408,12 @@ const Users = () => {
               ? user.role?.displayName || user.role?.name
               : user.role) ||
             "N/A",
-          Shift:
-            user.Shift ||
-            (typeof user.assignShift === "object"
-              ? user.assignShift?.name
-              : user.assignShift) ||
-            "N/A",
+          // Shift:
+          //   user.Shift ||
+          //   (typeof user.assignShift === "object"
+          //     ? user.assignShift?.name
+          //     : user.assignShift) ||
+          //   "N/A",
           "Telegram Username":
             user["Telegram Username"] || user.telegramUserName || "-",
           "Telegram Notifications":
@@ -516,7 +516,7 @@ const Users = () => {
             placeholder="Search by name, email or employee code..."
             value={searchTerm}
             onChange={(e) => handleSearchChange(e)}
-            className="max-w-xs"
+            className="max-w-lg"
           />
           <Select
             onValueChange={handleDepartmentChange}
@@ -559,7 +559,7 @@ const Users = () => {
               )}
             </SelectContent>
           </Select>
-          <Select onValueChange={handleShiftChange} value={selectedShift}>
+          {/* <Select onValueChange={handleShiftChange} value={selectedShift}>
             <SelectTrigger className="w-full md:w-[180px]">
               <SelectValue placeholder="All Shifts" />
             </SelectTrigger>
@@ -577,7 +577,7 @@ const Users = () => {
                 ))
               )}
             </SelectContent>
-          </Select>
+          </Select> */}
           {isAdmin && (
             <Select
               onValueChange={(value) => {
@@ -592,7 +592,7 @@ const Users = () => {
               <SelectContent>
                 <SelectItem value="all">All Status</SelectItem>
                 <SelectItem value="active">Active</SelectItem>
-                <SelectItem value="inactive">Inactive</SelectItem>
+                {/* <SelectItem value="inactive">Inactive</SelectItem> */}
                 <SelectItem value="deleted">Deleted</SelectItem>
               </SelectContent>
             </Select>
@@ -653,7 +653,7 @@ const Users = () => {
                 <TableHead>Email</TableHead>
                 <TableHead>Department(s)</TableHead>
                 <TableHead>Primary Role</TableHead>
-                <TableHead>Shifts</TableHead>
+                {/* <TableHead>Shifts</TableHead> */}
                 <TableHead>Telegram Notification</TableHead>
                 <TableHead>Telegram Username</TableHead>
                 {isAdmin && <TableHead>Status</TableHead>}
@@ -685,7 +685,7 @@ const Users = () => {
                     </TableCell>
                     {/* <TableCell>{user.reportingManager?.name || ""}</TableCell> */}
                     <TableCell>{user.role?.displayName || ""}</TableCell>
-                    <TableCell>{user.assignShift?.name}</TableCell>
+                    {/* <TableCell>{user.assignShift?.name}</TableCell> */}
                     <TableCell>
                       <span
                         className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${
@@ -858,10 +858,10 @@ const Users = () => {
                     <code className="bg-gray-200 px-1 rounded">Department</code>{" "}
                     (Exact Dept Name)
                   </li>
-                  <li>
+                  {/* <li>
                     <code className="bg-gray-200 px-1 rounded">Shift</code>{" "}
                     (Exact Shift Name)
-                  </li>
+                  </li> */}
                   <li>
                     <code className="bg-gray-200 px-1 rounded">Password</code>{" "}
                     (Required for new, optional on update)

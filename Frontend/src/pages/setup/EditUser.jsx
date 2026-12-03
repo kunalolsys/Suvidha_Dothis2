@@ -132,7 +132,7 @@ const EditUser = () => {
       }),
 
       role: Yup.string().required("Role is required"),
-      assignShift: Yup.string().required("Assign Shift is required"),
+      // assignShift: Yup.string().required("Assign Shift is required"),
       password: Yup.string()
         .trim()
         .transform((value) => (value === "" ? undefined : value))
@@ -438,7 +438,7 @@ const EditUser = () => {
             </div>
 
             {/* Assign Shift Dropdown with Dynamic Key */}
-            <div className="space-y-2">
+            {/* <div className="space-y-2">
               <Label htmlFor="assignShift">
                 Assign Shift<span className="text-red-500">*</span>
               </Label>
@@ -465,7 +465,7 @@ const EditUser = () => {
                   {formik.errors.assignShift}
                 </span>
               )}
-            </div>
+            </div> */}
 
             <div className="space-y-2">
               <Label htmlFor="password">

@@ -165,30 +165,23 @@ async function ensureRole({
 }
 
 async function ensureDefaultShift() {
-  let shift = await WorkShift.findOne({
-    name: "General Shift",
-    isDeleted: false,
-  });
+  // Keep only a single "General" shift (09:00 to 23:00)
+  await WorkShift.deleteMany({ name: { $ne: "General" } });
 
-  if (!shift) {
-    shift = await WorkShift.create({
-      name: "General Shift",
-      startTime: "09:00",
-      endTime: "18:00",
-      workingDays: {
-        monday: true,
-        tuesday: true,
-        wednesday: true,
-        thursday: true,
-        friday: true,
-        saturday: true,
-        sunday: true,
+  const shift = await WorkShift.findOneAndUpdate(
+    { name: "General", isDeleted: false },
+    {
+      $set: {
+        name: "General",
+        startTime: "09:00",
+        endTime: "23:00", // 9 AM to 11 PM (24-hour HH:mm format)
+        isDeleted: false,
       },
-    });
+    },
+    { upsert: true, new: true },
+  );
 
-    console.log("Default shift created.");
-  }
-
+  console.log("Single 'General' shift ensured (09:00 - 23:00).");
   return shift;
 }
 
@@ -200,7 +193,7 @@ async function ensureUser({
   password,
   roleId,
   assignShift,
-  departmentIds,
+  departmentId,
   reportingManager = null,
 }) {
   const normalizedEmail = email.toLowerCase().trim();
@@ -217,17 +210,15 @@ async function ensureUser({
     return existing;
   }
 
-  const salt = await bcrypt.genSalt(10);
-
   const user = await User.create({
     name,
     email: normalizedEmail,
     phone,
     employeeCode,
     companyCode: "",
-    department: departmentIds,
+    department: departmentId,
     role: roleId,
-    reportingManager: reportingManager,
+    reportingManager,
     assignShift,
     password,
     isActive: true,

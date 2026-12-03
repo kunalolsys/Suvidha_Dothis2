@@ -423,13 +423,13 @@ const Sidebar = ({ children }) => {
         icon: CalendarDays,
       });
     }
-    if (hasPermission("work_shifts", "read")) {
-      items.push({
-        path: "/setup/work-shifts",
-        label: "Work Shifts",
-        icon: TimerIcon,
-      });
-    }
+    // if (hasPermission("work_shifts", "read")) {
+    //   items.push({
+    //     path: "/setup/work-shifts",
+    //     label: "Work Shifts",
+    //     icon: TimerIcon,
+    //   });
+    // }
     if (hasPermission("users", "read")) {
       items.push({ path: "/setup/users", label: "Users", icon: Users2 });
     }
