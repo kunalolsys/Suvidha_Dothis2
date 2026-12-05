@@ -79,7 +79,7 @@ const MisReports = () => {
 
         const srManagers = users.filter((u) => u.role?.name === "sr._manager");
 
-        setDoers(doers);
+        setDoers(users);
         setManagers(managers);
         setSrManagers(srManagers);
       } catch (error) {
@@ -467,39 +467,62 @@ const MisReports = () => {
           <h2 className="font-semibold text-lg">Performance Overview</h2>
         </div>
 
-        <div className="w-full h-[350px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={taskDetails}>
-              <CartesianGrid strokeDasharray="3 3" />
+        {/* Horizontal Scroll Wrapper — keeps your exact chart logic intact */}
+        <div className="w-full overflow-x-auto pb-2">
+          <div
+            style={{
+              width: `${Math.max(100, taskDetails.length * 70)}px`,
+              minWidth: "100%",
+              height: "360px",
+            }}
+          >
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={taskDetails}
+                margin={{ top: 10, right: 20, left: 0, bottom: 45 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" />
 
-              <XAxis dataKey="userName" tick={{ fontSize: 12 }} interval={0} />
+                <XAxis
+                  dataKey="userName"
+                  tick={{ fontSize: 11 }}
+                  interval={0}
+                  angle={-35}
+                  textAnchor="end"
+                  height={60}
+                />
 
-              <YAxis
-                domain={[-100, 0]}
-                reversed={true}
-                ticks={[0, -25, -50, -75, -100]}
-              />
+                <YAxis
+                  domain={[-100, 0]}
+                  reversed={true}
+                  ticks={[0, -25, -50, -75, -100]}
+                />
 
-              <Tooltip
-                formatter={(value) => [`${value}%`, "Completion Rate"]}
-              />
+                <Tooltip
+                  formatter={(value) => [`${value}%`, "Completion Rate"]}
+                />
 
-              <Bar dataKey="completionRate" radius={[8, 8, 0, 0]}>
-                {taskDetails.map((entry, index) => (
-                  <Cell
-                    key={index}
-                    fill={
-                      entry.completionRate >= -30
-                        ? "#22c55e"
-                        : entry.completionRate >= -70
-                          ? "#eab308"
-                          : "#ef4444"
-                    }
-                  />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+                <Bar
+                  dataKey="completionRate"
+                  radius={[8, 8, 0, 0]}
+                  maxBarSize={36}
+                >
+                  {taskDetails.map((entry, index) => (
+                    <Cell
+                      key={index}
+                      fill={
+                        entry.completionRate >= -30
+                          ? "#22c55e"
+                          : entry.completionRate >= -70
+                            ? "#eab308"
+                            : "#ef4444"
+                      }
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
         </div>
       </Card>
 
