@@ -982,10 +982,16 @@ export const getSingleTaskBucket = async (req, res) => {
 export const distributeTaskBucket = async (req, res) => {
   try {
     const { id } = req.params;
-    const { selectedUsers = [], taskEndDays, description } = req.body;
+    const {
+      selectedUsers = [],
+      assignments = [],
+      taskEndDays,
+      description,
+    } = req.body;
 
-    const userId = req.cookies?.userId || req.user?._id;
-    const targetUserIds = selectedUsers;
+    // Support both cookie-based and JWT Bearer token auth (req.user._id or req.user.id)
+    const userId =
+      req.cookies?.userId || req.user?._id || req.user?.id || null;
 
     // =====================================================
     // 1. GET BUCKET & PREVENT RE-DISTRIBUTION
@@ -1011,6 +1017,30 @@ export const distributeTaskBucket = async (req, res) => {
       });
     }
 
+    // Build per-user assignment map from `assignments` array
+    const assignmentMap = new Map();
+    if (Array.isArray(assignments)) {
+      assignments.forEach((item) => {
+        if (item?.userId) {
+          assignmentMap.set(String(item.userId), item);
+        }
+      });
+    }
+
+    const targetUserIds =
+      Array.isArray(selectedUsers) && selectedUsers.length > 0
+        ? selectedUsers
+        : Array.from(assignmentMap.keys()).length > 0
+          ? Array.from(assignmentMap.keys())
+          : bucket.targetUsers || [];
+
+    if (!targetUserIds.length) {
+      return res.status(400).json({
+        success: false,
+        message: "No target users specified for distribution",
+      });
+    }
+
     // =====================================================
     // 2. GET VALID ACTIVE USERS
     // =====================================================
@@ -1022,7 +1052,7 @@ export const distributeTaskBucket = async (req, res) => {
     if (!users.length) {
       return res.status(400).json({
         success: false,
-        message: "No users found",
+        message: "No active users found for the selected user IDs",
       });
     }
 
@@ -1031,12 +1061,12 @@ export const distributeTaskBucket = async (req, res) => {
       DelegationTask.find({
         bucketId: bucket._id,
         assignedTo: { $in: users.map((u) => u._id) },
-      }).select("assignedTo"),
+      }).select("_id assignedTo"),
 
       RecurringTask.find({
         bucketId: bucket._id,
         assignedTo: { $in: users.map((u) => u._id) },
-      }).select("assignedTo"),
+      }).select("_id assignedTo"),
     ]);
 
     const assignedSet = new Set([
@@ -1047,28 +1077,26 @@ export const distributeTaskBucket = async (req, res) => {
     const usersToAssign = users.filter((u) => !assignedSet.has(String(u._id)));
 
     if (!usersToAssign.length) {
+      const existingIds = [
+        ...existingDelegation.map((t) => t._id),
+        ...existingRecurring.map((t) => t._id),
+      ];
+      bucket.generatedTasks.push(...existingIds);
+      bucket.distributionStatus = "Distributed";
+      await bucket.save();
+
       return res.status(200).json({
         success: true,
         message: "All selected users already assigned",
-        data: [],
+        data: existingIds,
       });
     }
-
-    // Use updated taskEndDays / description if sent from UI, else bucket defaults
-    const effectiveBucketDays =
-      taskEndDays !== undefined && taskEndDays !== null
-        ? Number(taskEndDays)
-        : bucket.taskEndDays;
-
-    const effectiveBucketDescription =
-      description && String(description).trim()
-        ? String(description).trim()
-        : bucket.description;
 
     // =====================================================
     // 3. CREATE TASKS USING FMS TIMING ENGINE
     // =====================================================
     const createdTasks = [];
+    const actorId = userId || bucket.createdBy;
 
     for (const user of usersToAssign) {
       const assignedUser = await User.findById(user._id).populate(
@@ -1078,9 +1106,26 @@ export const distributeTaskBucket = async (req, res) => {
       if (!assignedUser?.assignShift) {
         return res.status(400).json({
           success: false,
-          message: `No workshift assigned to ${assignedUser?.name}`,
+          message: `No workshift assigned to ${assignedUser?.name || user._id}`,
         });
       }
+
+      const userOverride = assignmentMap.get(String(user._id)) || {};
+
+      const effectiveBucketDays =
+        userOverride.taskEndDays !== undefined &&
+        userOverride.taskEndDays !== null
+          ? Number(userOverride.taskEndDays)
+          : taskEndDays !== undefined && taskEndDays !== null
+            ? Number(taskEndDays)
+            : bucket.taskEndDays;
+
+      const effectiveBucketDescription =
+        userOverride.description && String(userOverride.description).trim()
+          ? String(userOverride.description).trim()
+          : description && String(description).trim()
+            ? String(description).trim()
+            : bucket.description;
 
       const deptId = Array.isArray(assignedUser.department)
         ? assignedUser.department[0]?._id || assignedUser.department[0] || null
@@ -1088,10 +1133,6 @@ export const distributeTaskBucket = async (req, res) => {
 
       const workShift = assignedUser.assignShift;
 
-      // ============================================================
-      // 🟢 START DATE FIX: Keep exact bucket date + snap to Shift Start
-      // (Only move to next day if that date is Holiday or Non-Working Day)
-      // ============================================================
       let baseStartDate = bucket.startDate
         ? new Date(bucket.startDate)
         : new Date();
@@ -1112,10 +1153,6 @@ export const distributeTaskBucket = async (req, res) => {
       }
 
       const effectiveStartDate = baseStartDate;
-
-      // ============================================================
-      // 🟢 DUE DATE CALCULATIONS (FMS ENGINE)
-      // ============================================================
       let effectiveDueDate = null;
 
       if (effectiveBucketDays && effectiveBucketDays > 0) {
@@ -1151,17 +1188,14 @@ export const distributeTaskBucket = async (req, res) => {
         calculatedTaskEndDays = Math.floor(diffMs / (1000 * 60 * 60 * 24)) + 1;
       }
 
-      // ============================
-      // BASE PAYLOAD
-      // ============================
       const basePayload = {
         bucketId: bucket._id,
         title: bucket.title,
         description: effectiveBucketDescription,
         assignedTo: assignedUser._id,
-        assignedBy: userId,
-        createdBy: userId,
-        updatedBy: userId,
+        assignedBy: actorId,
+        createdBy: actorId,
+        updatedBy: actorId,
         departmentOfAssignToUser: deptId,
         startDate: effectiveStartDate,
         dueDate: effectiveDueDate,
@@ -1173,7 +1207,7 @@ export const distributeTaskBucket = async (req, res) => {
         isDependent: bucket.isDependent || false,
         dependencyConfig: bucket.dependencyConfig,
         status: "Pending",
-        isVisible: false,
+        isVisible: true,
       };
 
       let task;
@@ -1192,21 +1226,15 @@ export const distributeTaskBucket = async (req, res) => {
         });
       }
 
-      // =====================================================
-      // CREATE CONVERSATION
-      // =====================================================
       const conversation = await Conversations.create({
         taskId: task._id,
         taskType: task.taskType,
-        participants: [assignedUser?._id, userId].filter(Boolean),
+        participants: [assignedUser?._id, actorId].filter(Boolean),
       });
 
       task.conversationId = conversation._id;
       await task.save();
 
-      // =====================================================
-      // REALTIME & DB NOTIFICATIONS
-      // =====================================================
       const io = getIO();
       if (io) {
         io.to(String(assignedUser._id)).emit("notification", {
@@ -1220,7 +1248,7 @@ export const distributeTaskBucket = async (req, res) => {
 
       await Notifications.create({
         user: assignedUser._id,
-        fromUser: userId,
+        fromUser: actorId,
         type: "TASK_ASSIGNED",
         title: "New Task Assigned",
         description: `You received a new task "${task.title}"`,
@@ -1229,9 +1257,6 @@ export const distributeTaskBucket = async (req, res) => {
         conversationId: conversation._id,
       });
 
-      // =====================================================
-      // EMAIL & TELEGRAM (NON-BLOCKING)
-      // =====================================================
       if (assignedUser?.email) {
         const frontendUrl = `${process.env.BASE_URL}/my-day/mytasks?taskId=${task._id}`;
         const emailTemplate = taskAssignedTemplate({
@@ -1271,12 +1296,27 @@ export const distributeTaskBucket = async (req, res) => {
     // 4. UPDATE BUCKET AS DISTRIBUTED & LOCK RE-ASSIGNMENT
     // =====================================================
     bucket.generatedTasks.push(...createdTasks);
-    bucket.assignedTargetUsers = usersToAssign.map((u) => u._id);
-    bucket.targetUserDistribution = usersToAssign.map((u) => ({
-      user: u._id,
-      status: "Distributed",
-      distributedAt: new Date(),
-    }));
+
+    const existingAssignedIds = new Set(
+      (bucket.assignedTargetUsers || []).map((uid) => String(uid)),
+    );
+    usersToAssign.forEach((u) => existingAssignedIds.add(String(u._id)));
+    bucket.assignedTargetUsers = Array.from(existingAssignedIds);
+
+    const distMap = new Map(
+      (bucket.targetUserDistribution || []).map((entry) => [
+        String(entry.user),
+        entry,
+      ]),
+    );
+    usersToAssign.forEach((u) => {
+      distMap.set(String(u._id), {
+        user: u._id,
+        status: "Distributed",
+        distributedAt: new Date(),
+      });
+    });
+    bucket.targetUserDistribution = Array.from(distMap.values());
     bucket.distributionStatus = "Distributed";
 
     await bucket.save();
