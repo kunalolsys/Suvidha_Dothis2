@@ -75,7 +75,7 @@ const initialTask = {
 };
 
 const mapTasksToUI = (apiTasks) => {
-  return apiTasks.map((task) => ({
+  return apiTasks.map((task, index) => ({
     _id: task._id,
     isFromAPI: true,
     taskId: task.taskId || "",
@@ -87,11 +87,11 @@ const mapTasksToUI = (apiTasks) => {
     checklist: task.checklist?.length > 0,
     checklistItems: task.checklist || [],
 
-    isDependent: task.isDependent ? "yes" : "no",
-    dependentOn: task.dependentOn || "",
+    isDependent: index === 0 ? "no" : task.isDependent ? "yes" : "no",
+    dependentOn: index === 0 ? "" : task.dependentOn || "",
 
     frequency: task.frequency || "None",
-    linkedWithForm: task.linkedWithForm ? "yes" : "no", // 🟢 Map linkedWithForm from API
+    linkedWithForm: index === 0 && task.linkedWithForm ? "yes" : "no",
     value: task.xValue ?? "",
 
     startTime: task.startTimeSetting || "none",
@@ -104,7 +104,6 @@ const mapTasksToUI = (apiTasks) => {
     formFields: task.createdForm || [],
   }));
 };
-
 // --- Main Component ---
 const ViewFmsTemp = () => {
   const dispatch = useDispatch();
@@ -497,6 +496,8 @@ const ViewFmsTemp = () => {
     }
   };
 
+  const isFirstTaskLinkedWithForm = tasks[0]?.linkedWithForm === "yes";
+
   const handleTaskChange = (index, field, value) => {
     const newTasks = [...tasks];
 
@@ -504,6 +505,9 @@ const ViewFmsTemp = () => {
       if (field === "isDependent") return;
       newTasks[index].isDependent = "no";
       newTasks[index].dependentOn = "";
+    } else {
+      if (field === "linkedWithForm") return;
+      newTasks[index].linkedWithForm = "no";
     }
 
     newTasks[index][field] = value;
@@ -511,9 +515,19 @@ const ViewFmsTemp = () => {
       newTasks[index].doer = "";
     }
 
-    if (field === "linkedWithForm" && value === "no") {
-      if (newTasks[index].frequency?.startsWith("Form Event")) {
-        newTasks[index].frequency = "None";
+    if (index === 0 && field === "linkedWithForm") {
+      if (value === "no") {
+        newTasks.forEach((t, idx) => {
+          if (t.frequency?.startsWith("Form Event")) {
+            t.frequency = idx === 0 ? "None" : "";
+          }
+        });
+      } else if (value === "yes") {
+        newTasks.forEach((t, idx) => {
+          if (String(t.frequency || "").includes("-")) {
+            t.frequency = idx === 0 ? "None" : "";
+          }
+        });
       }
     }
 
@@ -1025,18 +1039,29 @@ const ViewFmsTemp = () => {
                               {/* 🟢 LINK WITH FORM CELL */}
                               <TableCell>
                                 <Select
-                                  disabled={!isEditable}
-                                  value={task.linkedWithForm || "no"}
-                                  onValueChange={(v) =>
-                                    handleTaskChange(index, "linkedWithForm", v)
+                                  disabled={!isEditable || index !== 0}
+                                  value={
+                                    index === 0
+                                      ? task.linkedWithForm || "no"
+                                      : "no"
                                   }
+                                  onValueChange={(v) => {
+                                    if (index !== 0) return;
+                                    handleTaskChange(
+                                      index,
+                                      "linkedWithForm",
+                                      v,
+                                    );
+                                  }}
                                 >
                                   <SelectTrigger className="w-[80px]">
                                     <SelectValue />
                                   </SelectTrigger>
                                   <SelectContent>
                                     <SelectItem value="no">No</SelectItem>
-                                    <SelectItem value="yes">Yes</SelectItem>
+                                    {index === 0 && (
+                                      <SelectItem value="yes">Yes</SelectItem>
+                                    )}
                                   </SelectContent>
                                 </Select>
                               </TableCell>
@@ -1077,20 +1102,32 @@ const ViewFmsTemp = () => {
                                         <SelectItem value="Start+X in days">
                                           Start+X in days
                                         </SelectItem>
-                                        <SelectItem value="Start+X in hours">
-                                          Start+X in hours
-                                        </SelectItem>
+                                        {/* <SelectItem value="Start+X in hours">
+            Start+X in hours
+          </SelectItem> */}
 
-                                        {task.linkedWithForm === "yes" && (
+                                        {!isFirstTaskLinkedWithForm && (
                                           <>
-                                            <SelectItem value="Form Event+X in days">
-                                              Form Event+X in days
+                                            <SelectItem value="Start-X in days">
+                                              Start-X in days
                                             </SelectItem>
-                                            <SelectItem value="Form Event+X in hours">
-                                              Form Event+X in hours
-                                            </SelectItem>
+                                            {/* <SelectItem value="Start-X in hours">
+                Start-X in hours
+              </SelectItem> */}
                                           </>
                                         )}
+
+                                        {index === 0 &&
+                                          task.linkedWithForm === "yes" && (
+                                            <>
+                                              <SelectItem value="Form Event+X in days">
+                                                Form Event+X in days
+                                              </SelectItem>
+                                              <SelectItem value="Form Event+X in hours">
+                                                Form Event+X in hours
+                                              </SelectItem>
+                                            </>
+                                          )}
                                       </>
                                     )}
 
@@ -1115,12 +1152,17 @@ const ViewFmsTemp = () => {
                                           <SelectItem value="Event+X in hours">
                                             Event+X in hours
                                           </SelectItem>
-                                          <SelectItem value="Event-X in days">
-                                            Event-X in days
-                                          </SelectItem>
-                                          <SelectItem value="Event-X in hours">
-                                            Event-X in hours
-                                          </SelectItem>
+
+                                          {!isFirstTaskLinkedWithForm && (
+                                            <>
+                                              <SelectItem value="Event-X in days">
+                                                Event-X in days
+                                              </SelectItem>
+                                              <SelectItem value="Event-X in hours">
+                                                Event-X in hours
+                                              </SelectItem>
+                                            </>
+                                          )}
                                         </>
                                       )}
                                   </SelectContent>

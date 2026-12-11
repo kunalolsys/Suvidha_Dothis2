@@ -12,9 +12,12 @@ import fmsDateCalculator, {
 } from "../utils/fmsDateCalculator.js";
 import {
   addWorkingDaysHoliday,
+  calculateOffsetHoursWithShiftSnap,
+  calculateWorkingHoursWithShiftSnap,
   isHoliday,
   isWorkingDay,
   nextWorkingShiftDate,
+  resolveShiftAlignedStart,
   snapToShiftTime,
 } from "../utils/dateCalculator.js";
 import { generateRecurringFmsTasks } from "../cron/assignRecurringFmsTask.js";
@@ -27,6 +30,7 @@ import Counter from "../models/Counter.js";
 import { startOfDay, endOfDay, addDays, format } from "date-fns";
 import { sendNotification } from "../services/telegram/services/taskTelegramService.js";
 import Role from "../models/Role.js";
+import moment from "moment";
 
 const calculateInstanceStatus = (startDate) => {
   const now = new Date();
@@ -37,8 +41,46 @@ const calculateInstanceStatus = (startDate) => {
 
   return "Ongoing";
 };
+// Helper: Always converts days (* 24) and hours into signed total hours
+const parseSignedFrequency = (frequencyStr = "", rawXValue = 0) => {
+  const freq = String(frequencyStr || "")
+    .trim()
+    .toLowerCase();
+  const isDay = freq.includes("day");
+  const isMinus =
+    freq.includes("-") ||
+    freq.includes("minus") ||
+    freq.includes("before") ||
+    Number(rawXValue) < 0;
 
-//**TO LAUNCH FMS (MANUAL / DIRECT LAUNCH) */
+  const absVal = Math.abs(Number(rawXValue) || 0);
+  const totalHours = isDay ? absVal * 24 : absVal;
+  const signedHours = isMinus ? -totalHours : totalHours;
+
+  return {
+    isDay,
+    isMinus,
+    value: signedHours, // Always in hours (e.g. +48, -48, +3, -3)
+    absHours: totalHours,
+  };
+};
+
+// Helper: Parses date-only string ("2026-12-18") in local server timezone instead of UTC midnight
+const parseLocalDateInput = (input, endOfSelectedDay = false) => {
+  if (!input) return null;
+  if (typeof input === "string" && /^\d{4}-\d{2}-\d{2}$/.test(input.trim())) {
+    const [y, m, d] = input.trim().split("-").map(Number);
+    return endOfSelectedDay
+      ? new Date(y, m - 1, d, 23, 59, 59, 999)
+      : new Date(y, m - 1, d, 0, 0, 0, 0);
+  }
+  const parsed = new Date(input);
+  if (endOfSelectedDay) {
+    parsed.setHours(23, 59, 59, 999);
+  }
+  return parsed;
+};
+
 export const launchFmsInstance = handleAsync(async (req, res, next) => {
   const { templateId } = req.params;
   const { launchDate: launchDateStr, endDate } = req.body;
@@ -54,108 +96,90 @@ export const launchFmsInstance = handleAsync(async (req, res, next) => {
     );
   }
 
-  const launchDate = new Date(launchDateStr || Date.now());
-  const instanceEnd =
-    template.fmsDuration === "Fixed Period" ? template.endDate : null;
+  // 1. Trigger Time (Today / Manual API Hit) vs Launch Date (From Payload)
+  const manualTriggerTime = new Date();
+  const launchDate = launchDateStr
+    ? parseLocalDateInput(launchDateStr, false)
+    : new Date(manualTriggerTime);
 
-  const parsedEndDate =
+  const rawFixedEnd =
     template.fmsDuration === "Fixed Period"
-      ? endDate
-        ? new Date(endDate)
-        : template.endDate
-      : launchDate;
+      ? endDate || template.endDate
+      : null;
+
+  const fixedPeriodEnd = rawFixedEnd
+    ? parseLocalDateInput(rawFixedEnd, true)
+    : null;
 
   const normalizeDateOnly = (d) => {
-    const date = new Date(d);
+    const date = parseLocalDateInput(d, false);
     date.setHours(0, 0, 0, 0);
     return date;
   };
 
-  const launchDateValidation = normalizeDateOnly(launchDateStr || Date.now());
-  const parsedEndDateValidation = endDate ? normalizeDateOnly(endDate) : null;
-
-  // Validation
-  if (
-    template.fmsDuration === "Fixed Period" &&
-    parsedEndDate &&
-    launchDateValidation > parsedEndDateValidation
-  ) {
-    return next(
-      new AppError("Launch date cannot be greater than end date", 400),
-    );
+  // Validate Launch Date vs Fixed Period End Date
+  if (template.fmsDuration === "Fixed Period") {
+    if (!fixedPeriodEnd) {
+      return next(
+        new AppError("End Date is required for Fixed Period FMS template", 400),
+      );
+    }
+    const launchDayOnly = normalizeDateOnly(launchDate);
+    const endDayOnly = normalizeDateOnly(fixedPeriodEnd);
+    if (launchDayOnly > endDayOnly) {
+      return next(
+        new AppError(
+          "Launch date cannot be greater than Fixed Period end date",
+          400,
+        ),
+      );
+    }
   }
-
-  const status = calculateInstanceStatus(launchDate, parsedEndDate);
-
-  // Counter
-  const counter = await Counter.findOneAndUpdate(
-    { _id: "fms_instance" },
-    { $inc: { seq: 1 } },
-    { upsert: true, new: true },
-  );
-
-  const sequence = String(counter.seq).padStart(5, "0");
-
-  let instanceStartDate = launchDate;
-  let instanceEndDate = endDate ? new Date(endDate) : instanceEnd;
-
-  // Create FmsInstance
-  const instance = await FmsInstance.create({
-    fmsTemplateId: template._id,
-    instanceName: `${template.templateName}`,
-    startDate: instanceStartDate,
-    endDate: instanceEndDate,
-    // manager: template.manager._id,
-    // srManager: template.srManager?._id || null,
-    createdBy: userId,
-    fmsDuration: template.fmsDuration,
-    status,
-  });
 
   // Fetch Template Tasks in sequential order
   const templateTasks = await FmsTask.find({ fmsTemplateId: templateId }).sort(
     "taskId",
   );
-  const instanceTasks = [];
 
-  console.log("🚀 LAUNCHING FMS with", templateTasks.length, "tasks");
+  // 2. PRE-COMPUTE & VALIDATE ALL TASKS BEFORE CREATING DB RECORDS
+  const preparedTasks = [];
+  let primaryShift = null;
 
   for (let i = 0; i < templateTasks.length; i++) {
     const tmplTask = templateTasks[i];
 
     // Skip recurring root task template creation at launch
     if (RECURRING_FREQUENCIES.includes(tmplTask.frequency)) {
-      console.log(`⏭️ Skipping recurring task template: ${tmplTask.taskId}`);
       continue;
     }
 
-    const prevTasks = instanceTasks.slice(0, i);
-
-    console.log(
-      `${i + 1}. ${tmplTask.taskId}: ${tmplTask.frequency} x=${tmplTask.xValue} dep=${tmplTask.dependentOn}`,
-    );
-
-    // Fetch assigned Doer
     const doer = await User.findById(tmplTask.assignedTo).populate(
       "assignShift",
     );
 
     if (!doer || !doer.assignShift) {
-      continue;
+      return next(
+        new AppError(
+          `Assigned user or work shift missing for task "${tmplTask.taskId}"`,
+          400,
+        ),
+      );
     }
 
-    // Priority given to task's direct department context
+    if (!primaryShift) {
+      primaryShift = doer.assignShift;
+    }
+
     const taskDeptContext =
       tmplTask.departmentOfAssignToUser || doer?.department || doer?._id;
 
-    let dates = {
-      startDate: null,
-      dueDate: null,
-    };
     const freq = (tmplTask.frequency || "").trim().toLowerCase();
 
     const parentTemplate = tmplTask.dependentOn
-      ? await FmsTask.findOne({ taskId: tmplTask.dependentOn })
+      ? await FmsTask.findOne({
+          fmsTemplateId: templateId,
+          taskId: tmplTask.dependentOn,
+        })
       : null;
 
     const isRecurringParent =
@@ -163,308 +187,155 @@ export const launchFmsInstance = handleAsync(async (req, res, next) => {
       RECURRING_FREQUENCIES.includes(parentTemplate.frequency);
 
     if (tmplTask.isDependent && isRecurringParent) {
-      console.log(
-        `⏭️ Skipping ${tmplTask.taskId} because parent ${parentTemplate.taskId} is recurring`,
-      );
       continue;
     }
 
+    // Start Date is anchored to Manual Trigger Time ("today" when launched)
+    const manualStartDate = await resolveShiftAlignedStart(
+      manualTriggerTime,
+      doer.assignShift,
+      taskDeptContext,
+    );
+
+    // Anchor launchDate at Doer's shift end time (e.g. 12 Dec 11:00 PM / 11:00 AM)
+    const launchAnchorDate = snapToShiftTime(
+      launchDate,
+      doer.assignShift,
+      false,
+    );
+
+    let dates = {
+      startDate: null,
+      dueDate: null,
+    };
+
     // 🟢 CASE A: FORM EVENT OR LINKED WITH FORM
     if (tmplTask.linkedWithForm === true || freq.startsWith("form event")) {
-      let taskStartDate = new Date(launchDate);
-
-      // Validate working day, holiday, and post-shift boundaries
-      const isWorking = await isWorkingDay(
-        taskStartDate,
-        doer.assignShift,
-        taskDeptContext,
-      );
-      const isHoli = await isHoliday(taskStartDate, taskDeptContext);
-      const shiftEnd = snapToShiftTime(taskStartDate, doer.assignShift, false);
-
-      if (!isWorking || isHoli || taskStartDate >= shiftEnd) {
-        let nextDay = new Date(taskStartDate);
-        if (taskStartDate >= shiftEnd) {
-          nextDay.setDate(nextDay.getDate() + 1);
-        }
-
-        const nextWorkingShift = await nextWorkingShiftDate(
-          nextDay,
-          doer.assignShift._id,
-          {},
-          taskDeptContext,
-        );
-
-        taskStartDate = snapToShiftTime(
-          nextWorkingShift,
-          doer.assignShift,
-          true,
-        );
-      }
-
-      const freqParsed = parseFrequencyToHours(
+      const freqParsed = parseSignedFrequency(
         tmplTask.frequency,
         tmplTask.xValue,
       );
 
-      let dueDate;
-      if (freqParsed.isDay) {
-        dueDate = await addWorkingDaysHoliday(
-          taskStartDate,
-          freqParsed.value,
-          doer.assignShift._id,
-          false,
-          {},
-          taskDeptContext,
-        );
-      } else {
-        dueDate = await calculateCalendarDurationWithShiftSnap(
-          taskStartDate,
-          freqParsed,
-          doer.assignShift._id,
-          taskDeptContext,
-        );
-      }
+      const dueDate = await calculateOffsetHoursWithShiftSnap(
+        launchAnchorDate,
+        freqParsed.value,
+        doer.assignShift._id,
+        taskDeptContext,
+      );
 
       dates = {
-        startDate: taskStartDate,
+        startDate: manualStartDate,
         dueDate,
       };
     }
-    // 🟢 CASE B: NORMAL / NONE / ANYTIME TASKS
+    // 🟢 CASE B: NORMAL / NONE TASKS
     else if (freq === "none" || freq === "") {
-      const shiftStart = await nextWorkingShiftDate(
-        launchDate,
-        doer.assignShift._id,
-        {},
-        taskDeptContext,
-      );
-
-      const dueDate = snapToShiftTime(shiftStart, doer.assignShift, false);
-
       dates = {
-        startDate: shiftStart,
-        dueDate,
+        startDate: manualStartDate,
+        dueDate: launchAnchorDate,
       };
-    } else if (freq === "anytime") {
-      const shiftStart = await nextWorkingShiftDate(
-        launchDate,
-        doer.assignShift._id,
-        {},
-        taskDeptContext,
-      );
-
-      let dueDate = parsedEndDate;
-
-      if (parsedEndDate && doer?.assignShift) {
-        dueDate = snapToShiftTime(parsedEndDate, doer.assignShift, false);
-      }
+    }
+    // 🟢 CASE C: ANYTIME TASKS
+    else if (freq === "anytime") {
+      const dueDate = fixedPeriodEnd
+        ? snapToShiftTime(fixedPeriodEnd, doer.assignShift, false)
+        : launchAnchorDate;
 
       dates = {
-        startDate: shiftStart,
+        startDate: manualStartDate,
         dueDate,
       };
     }
-    // 🟢 CASE C: START-BASED TASKS (NON-DEPENDENT)
+    // 🟢 CASE D: START + X / START - X (DAYS * 24 OR HOURS, NON-DEPENDENT)
     else if (!tmplTask.isDependent && freq.startsWith("start")) {
-      let taskStartDate = new Date(launchDate);
-
-      const isWorking = await isWorkingDay(
-        taskStartDate,
-        doer.assignShift,
-        taskDeptContext,
-      );
-      const isHoli = await isHoliday(taskStartDate, taskDeptContext);
-      const shiftEnd = snapToShiftTime(taskStartDate, doer.assignShift, false);
-
-      if (!isWorking || isHoli || taskStartDate >= shiftEnd) {
-        let nextDay = new Date(taskStartDate);
-        if (taskStartDate >= shiftEnd) {
-          nextDay.setDate(nextDay.getDate() + 1);
-        }
-
-        const nextWorkingShift = await nextWorkingShiftDate(
-          nextDay,
-          doer.assignShift._id,
-          {},
-          taskDeptContext,
-        );
-
-        taskStartDate = snapToShiftTime(
-          nextWorkingShift,
-          doer.assignShift,
-          true,
-        );
-      }
-
-      const freqParsed = parseFrequencyToHours(
+      const freqParsed = parseSignedFrequency(
         tmplTask.frequency,
         tmplTask.xValue,
       );
 
-      let dueDate;
-      if (freqParsed.isDay) {
-        dueDate = await addWorkingDaysHoliday(
-          taskStartDate,
-          freqParsed.value,
-          doer.assignShift._id,
-          false,
-          {},
-          taskDeptContext,
-        );
-      } else {
-        dueDate = await calculateCalendarDurationWithShiftSnap(
-          taskStartDate,
-          freqParsed,
-          doer.assignShift._id,
-          taskDeptContext,
-        );
-      }
+      const dueDate =
+        freqParsed.value === 0
+          ? launchAnchorDate
+          : await calculateOffsetHoursWithShiftSnap(
+              launchAnchorDate,
+              freqParsed.value,
+              doer.assignShift._id,
+              taskDeptContext,
+            );
 
       dates = {
-        startDate: taskStartDate,
+        startDate: manualStartDate,
         dueDate,
       };
     }
-    // 🟢 CASE D: EVENT-BASED TASKS (NON-DEPENDENT)
+    // 🟢 CASE E: EVENT-BASED TASKS (NON-DEPENDENT)
     else if (!tmplTask.isDependent && freq.startsWith("event")) {
-      if (!parsedEndDate) {
-        throw new Error(
-          `Event based task "${tmplTask.taskId}" requires FMS End Date`,
+      if (!fixedPeriodEnd) {
+        return next(
+          new AppError(
+            `Event-based task "${tmplTask.taskId}" requires a Fixed Period End Date`,
+            400,
+          ),
         );
       }
 
-      let taskStartDate = new Date(launchDate);
-
-      const isWorking = await isWorkingDay(
-        taskStartDate,
-        doer.assignShift,
-        taskDeptContext,
-      );
-      const isHoli = await isHoliday(taskStartDate, taskDeptContext);
-      const shiftEnd = snapToShiftTime(taskStartDate, doer.assignShift, false);
-
-      if (!isWorking || isHoli || taskStartDate >= shiftEnd) {
-        let nextDay = new Date(taskStartDate);
-        if (taskStartDate >= shiftEnd) {
-          nextDay.setDate(nextDay.getDate() + 1);
-        }
-
-        const nextWorkingShift = await nextWorkingShiftDate(
-          nextDay,
-          doer.assignShift._id,
-          {},
-          taskDeptContext,
-        );
-
-        taskStartDate = snapToShiftTime(
-          nextWorkingShift,
-          doer.assignShift,
-          true,
-        );
-      }
-
-      const freqParsed = parseFrequencyToHours(
+      const freqParsed = parseSignedFrequency(
         tmplTask.frequency,
         tmplTask.xValue,
       );
 
-      let dueDate;
-      if (freqParsed.isDay) {
-        dueDate = await addWorkingDaysHoliday(
-          parsedEndDate,
-          freqParsed.value,
-          doer.assignShift._id,
-          false,
-          {},
-          taskDeptContext,
-        );
-      } else {
-        dueDate = await calculateCalendarDurationWithShiftSnap(
-          parsedEndDate,
-          freqParsed,
-          doer.assignShift._id,
-          taskDeptContext,
-        );
-      }
+      const eventAnchor = snapToShiftTime(
+        fixedPeriodEnd,
+        doer.assignShift,
+        false,
+      );
+
+      const dueDate = await calculateOffsetHoursWithShiftSnap(
+        eventAnchor,
+        freqParsed.value,
+        doer.assignShift._id,
+        taskDeptContext,
+      );
 
       dates = {
-        startDate: taskStartDate,
+        startDate: manualStartDate,
         dueDate,
       };
     }
-    // 🟢 CASE E: PLANNED-TO-PLANNED DEPENDENT TASKS
+    // 🟢 CASE F: PLANNED-TO-PLANNED DEPENDENT TASKS
     else if (
       tmplTask.isDependent &&
       tmplTask.dependentOn &&
       tmplTask.startTimeSetting === "planned-to-planned"
     ) {
-      const parentTask =
-        prevTasks.find((t) => t.taskId === tmplTask.dependentOn) ||
-        templateTasks.find((t) => t.taskId === tmplTask.dependentOn);
-
-      let taskStartDate = parentTask?.plannedDueDate
-        ? new Date(parentTask.plannedDueDate)
-        : new Date(launchDate);
-
-      const isParentWorkingDay = await isWorkingDay(
-        taskStartDate,
-        doer.assignShift,
-        taskDeptContext,
+      const parentPrepared = preparedTasks.find(
+        (t) => t.taskId === tmplTask.dependentOn,
       );
-      const isParentHoli = await isHoliday(taskStartDate, taskDeptContext);
-      const shiftEnd = snapToShiftTime(taskStartDate, doer.assignShift, false);
 
-      if (!isParentWorkingDay || isParentHoli || taskStartDate >= shiftEnd) {
-        let nextDay = new Date(taskStartDate);
-        if (taskStartDate >= shiftEnd) {
-          nextDay.setDate(nextDay.getDate() + 1);
-        }
+      const parentAnchor = parentPrepared?.plannedDueDate
+        ? new Date(parentPrepared.plannedDueDate)
+        : launchAnchorDate;
 
-        const nextWorkingShift = await nextWorkingShiftDate(
-          nextDay,
-          doer.assignShift._id,
-          {},
-          taskDeptContext,
-        );
-
-        taskStartDate = snapToShiftTime(
-          nextWorkingShift,
-          doer.assignShift,
-          true,
-        );
-      }
-
-      const freqParsed = parseFrequencyToHours(
+      const freqParsed = parseSignedFrequency(
         tmplTask.frequency,
         tmplTask.xValue,
       );
 
-      let dueDate;
-      if (freqParsed.isDay) {
-        dueDate = await addWorkingDaysHoliday(
-          taskStartDate,
-          freqParsed.value,
-          doer.assignShift._id,
-          false,
-          {},
-          taskDeptContext,
-        );
-      } else {
-        dueDate = await calculateCalendarDurationWithShiftSnap(
-          taskStartDate,
-          freqParsed,
-          doer.assignShift._id,
-          taskDeptContext,
-        );
-      }
+      const dueDate = await calculateOffsetHoursWithShiftSnap(
+        parentAnchor,
+        freqParsed.value,
+        doer.assignShift._id,
+        taskDeptContext,
+      );
 
       dates = {
-        startDate: taskStartDate,
+        startDate: parentPrepared?.plannedDueDate
+          ? parentAnchor
+          : manualStartDate,
         dueDate,
       };
     }
-    // 🟢 CASE F: ACTUAL-TO-PLANNED DEPENDENT TASKS
+    // 🟢 CASE G: ACTUAL-TO-PLANNED DEPENDENT TASKS
     else if (
       tmplTask.isDependent &&
       tmplTask.startTimeSetting === "actual-to-planned"
@@ -474,61 +345,99 @@ export const launchFmsInstance = handleAsync(async (req, res, next) => {
         dueDate: null,
       };
     }
-    // 🟢 CASE G: FALLBACK TO SYSTEM DATE CALCULATOR
+    // 🟢 CASE H: FALLBACK TO SYSTEM DATE CALCULATOR
     else {
       dates = await fmsDateCalculator.calculateFmsTaskDates(
         tmplTask.toObject(),
-        launchDate,
-        parsedEndDate,
+        launchAnchorDate,
+        fixedPeriodEnd,
         doer?.assignShift?._id,
-        prevTasks.map((t) => ({
+        preparedTasks.map((t) => ({
           taskId: t.taskId,
           plannedDueDate: t.plannedDueDate,
           plannedStartDate: t.plannedStartDate,
         })),
         taskDeptContext,
       );
+      if (dates.startDate) {
+        dates.startDate = manualStartDate;
+      }
     }
 
-    // Strict boolean checking for decision step
+    // 🛑 VALIDATION 1: Due Date cannot be earlier than Start Date
+    if (dates.startDate && dates.dueDate && dates.dueDate < dates.startDate) {
+      return next(
+        new AppError(
+          `Invalid schedule for task "${tmplTask.taskId}": Calculated due date (${moment(
+            dates.dueDate,
+          ).format(
+            "DD MMM YYYY, hh:mm A",
+          )}) cannot be earlier than task start date (${moment(
+            dates.startDate,
+          ).format("DD MMM YYYY, hh:mm A")}).`,
+          400,
+        ),
+      );
+    }
+
+    // 🛑 VALIDATION 2: Fixed Period Boundary Check
+    if (template.fmsDuration === "Fixed Period" && fixedPeriodEnd) {
+      if (dates.startDate && dates.startDate > fixedPeriodEnd) {
+        return next(
+          new AppError(
+            `Task "${tmplTask.taskId}" start date (${moment(
+              dates.startDate,
+            ).format(
+              "DD MMM YYYY, hh:mm A",
+            )}) exceeds the Fixed Period end date (${moment(
+              fixedPeriodEnd,
+            ).format("DD MMM YYYY")}).`,
+            400,
+          ),
+        );
+      }
+
+      if (dates.dueDate && dates.dueDate > fixedPeriodEnd) {
+        return next(
+          new AppError(
+            `Task "${tmplTask.taskId}" due date (${moment(dates.dueDate).format(
+              "DD MMM YYYY, hh:mm A",
+            )}) exceeds the Fixed Period end date (${moment(
+              fixedPeriodEnd,
+            ).format("DD MMM YYYY")}).`,
+            400,
+          ),
+        );
+      }
+    }
+
     const isDecisionStep =
       tmplTask.decisionStep === true ||
       tmplTask.decisionStep === "yes" ||
       tmplTask.decisionStep === "true";
 
-    const instanceTaskData = {
-      fmsInstanceId: instance._id,
+    const instanceTaskPayload = {
       fmsTaskId: tmplTask._id,
-
       taskId: tmplTask.taskId,
       description: tmplTask.description,
-
       departmentOfAssignToUser: tmplTask.departmentOfAssignToUser,
-
       assignedTo: tmplTask.assignedTo,
       assignedBy: tmplTask.assignedBy,
-
       frequency: tmplTask.frequency,
       linkedWithForm: Boolean(tmplTask.linkedWithForm),
       xValue: tmplTask.xValue,
-
       isDependent: tmplTask.isDependent,
       dependentOn: tmplTask.dependentOn,
       startTimeSetting: tmplTask.startTimeSetting,
-
       taskEndDays: tmplTask.taskEndDays || 0,
-
       plannedStartDate: dates.startDate,
       plannedDueDate: dates.dueDate,
-
       status:
         tmplTask.startTimeSetting === "actual-to-planned"
           ? "Upcoming"
           : calculateTaskStatus(dates.startDate, dates.dueDate),
-
       isVisible: false,
       updatedBy: userId,
-
       decisionStep: isDecisionStep,
       decisionYesAction: isDecisionStep
         ? tmplTask.decisionYesAction || null
@@ -537,25 +446,58 @@ export const launchFmsInstance = handleAsync(async (req, res, next) => {
         isDecisionStep && tmplTask.decisionYesAction === "trigger_fms"
           ? tmplTask.triggerFmsTemplate || null
           : null,
-
       decisionAnswer: null,
       decisionRemark: null,
       decisionSubmissionId: null,
       triggeredInstanceId: null,
-
       checklist: tmplTask.checklist || [],
       createdForm: tmplTask.createdForm || [],
-    };
-
-    if (
-      freq !== "anytime" &&
+      ...(freq !== "anytime" &&
       tmplTask.isDependent &&
       tmplTask.startTimeSetting === "actual-to-planned"
-    ) {
-      instanceTaskData.waitingForParent = true;
-    }
+        ? { waitingForParent: true }
+        : {}),
+    };
 
-    const instanceTask = new FmsInstanceTask(instanceTaskData);
+    preparedTasks.push(instanceTaskPayload);
+  }
+
+  // 3. ALL VALIDATIONS PASSED -> PERSIST INSTANCE & TASKS ATOMICALLY
+  const counter = await Counter.findOneAndUpdate(
+    { _id: "fms_instance" },
+    { $inc: { seq: 1 } },
+    { upsert: true, new: true },
+  );
+
+  // Snap launchDate to shift end time instead of 12:00 AM
+  const instanceStartDate = primaryShift
+    ? snapToShiftTime(launchDate, primaryShift, false)
+    : launchDate;
+
+  const instanceEndDate =
+    template.fmsDuration === "Fixed Period" ? fixedPeriodEnd : null;
+
+  const status = calculateInstanceStatus(
+    instanceStartDate,
+    fixedPeriodEnd || instanceStartDate,
+  );
+
+  const instance = await FmsInstance.create({
+    fmsTemplateId: template._id,
+    instanceName: `${template.templateName}`,
+    startDate: instanceStartDate,
+    endDate: instanceEndDate,
+    createdBy: userId,
+    fmsDuration: template.fmsDuration,
+    status,
+  });
+
+  const instanceTasks = [];
+  for (const taskPayload of preparedTasks) {
+    const instanceTask = new FmsInstanceTask({
+      ...taskPayload,
+      fmsInstanceId: instance._id,
+    });
     await instanceTask.save();
 
     sendNotification({
@@ -565,15 +507,10 @@ export const launchFmsInstance = handleAsync(async (req, res, next) => {
     });
 
     instanceTasks.push(instanceTask);
-
-    console.log(
-      `✅ ${instanceTask.taskId} -> start=${instanceTask.plannedStartDate} due=${instanceTask.plannedDueDate} [DecisionStep: ${isDecisionStep}]`,
-    );
   }
 
   await generateRecurringFmsTasks(instance._id);
 
-  // Mark FMS Template as Launched
   await FmsTemplate.findByIdAndUpdate(templateId, {
     isLaunched: true,
   });
@@ -1318,7 +1255,12 @@ export const getAssignedTaskTemplates = handleAsync(async (req, res) => {
     { status: { $nin: ["Terminated"] } },
   ];
 
-  if (role === "admin" || role === "owner" || role === "pc" || role === "delegator") {
+  if (
+    role === "admin" ||
+    role === "owner" ||
+    role === "pc" ||
+    role === "delegator"
+  ) {
     if (selectedDoer && selectedDoer !== "all") {
       fmsAndConditions.push({
         assignedTo: new mongoose.Types.ObjectId(selectedDoer),

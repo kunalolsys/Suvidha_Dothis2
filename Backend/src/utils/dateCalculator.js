@@ -4,19 +4,13 @@ import WorkShift from "../models/WorkShift.js";
 import Department from "../models/Department.js";
 import WorkingWeek from "../models/WorkingWeek.js";
 import User from "../models/User.js";
-import ScheduleHolidayTask from "../models/ScheduleHolidayTask.js";
-
 import { startOfDay, endOfDay, addDays, format } from "date-fns";
 
 // ==================== INTERNAL RESOLVER HELPERS ====================
 
-/**
- * Helper to safely extract Department ID from userId, Department object, or string ID.
- */
 async function resolveDepartmentId(userOrDeptId) {
   if (!userOrDeptId) return null;
 
-  // 1. Handle passed Object (User doc or Department doc)
   if (typeof userOrDeptId === "object") {
     if (userOrDeptId.department) {
       const dept = userOrDeptId.department;
@@ -25,7 +19,6 @@ async function resolveDepartmentId(userOrDeptId) {
     return userOrDeptId._id || null;
   }
 
-  // 2. First Check: Treat string as a direct Department ID
   const directDept = await Department.findById(userOrDeptId)
     .select("_id")
     .lean();
@@ -33,14 +26,12 @@ async function resolveDepartmentId(userOrDeptId) {
     return directDept._id;
   }
 
-  // 3. Fallback Check: Look up User to get their assigned Department
   const user = await User.findById(userOrDeptId).select("department").lean();
   if (user && user.department) {
     const dept = user.department;
     return Array.isArray(dept) ? dept[0] : dept;
   }
 
-  // 4. Final Fallback (e.g., if neither doc was found)
   return userOrDeptId;
 }
 
@@ -99,9 +90,6 @@ export const getDepartmentSchedule = async (userId) => {
 
 // ==================== REFACTORED SYSTEM UTILITIES ====================
 
-/**
- * Check if date is a holiday (Department-Specific OR Global)
- */
 export async function isHoliday(date, userOrDeptId = null) {
   const startDay = startOfDay(new Date(date));
   const endDay = endOfDay(new Date(date));
@@ -123,18 +111,13 @@ export async function isHoliday(date, userOrDeptId = null) {
   return !!holiday;
 }
 
-/**
- * Check if day is a working day
- * Priority: Department Custom Schedule -> Global WorkingWeek
- */
 export async function isWorkingDay(
   date,
   workShift = null,
   userOrDeptId = null,
 ) {
-  const dayName = format(new Date(date), "EEEE").toLowerCase(); // 'monday'
+  const dayName = format(new Date(date), "EEEE").toLowerCase();
 
-  // Handling parameter shift if workShift is passed as userOrDeptId
   let targetDeptOrUser = userOrDeptId;
   if (!targetDeptOrUser && workShift && typeof workShift !== "object") {
     targetDeptOrUser = workShift;
@@ -142,7 +125,6 @@ export async function isWorkingDay(
 
   const deptId = await resolveDepartmentId(targetDeptOrUser);
 
-  // 1. Check Department Custom Working Week
   if (deptId) {
     const department = await Department.findById(deptId)
       .select("workingWeekDays")
@@ -152,19 +134,14 @@ export async function isWorkingDay(
     }
   }
 
-  // 2. Fallback to Global WorkingWeek Schedule
   const globalWeek = await WorkingWeek.findOne().lean();
   if (globalWeek?.workingDays) {
     return Boolean(globalWeek.workingDays[dayName]);
   }
 
-  // Fallback default (Mon-Fri)
   return dayName !== "saturday" && dayName !== "sunday";
 }
 
-/**
- * Snap date to shift startTime or endTime (same day)
- */
 export function snapToShiftTime(date, workShift, isStart = true) {
   const day = startOfDay(new Date(date));
   const timeStr = isStart ? workShift?.startTime : workShift?.endTime;
@@ -178,9 +155,6 @@ export function snapToShiftTime(date, workShift, isStart = true) {
   return snapped;
 }
 
-/**
- * Find NEXT working shift START time on/after baseDate
- */
 export async function nextWorkingShiftDate(
   baseDate,
   workShiftId,
@@ -190,12 +164,17 @@ export async function nextWorkingShiftDate(
   const { skipHolidays = true } = options;
   let candidate = startOfDay(new Date(baseDate));
 
-  const workShift = await WorkShift.findById(workShiftId).lean();
+  const workShift =
+    typeof workShiftId === "object" && workShiftId?.startTime
+      ? workShiftId
+      : await WorkShift.findById(workShiftId).lean();
   if (!workShift) throw new Error("WorkShift not found");
 
-  while (true) {
+  let guard = 0;
+  while (guard < 366) {
     if (skipHolidays && (await isHoliday(candidate, userOrDeptId))) {
       candidate = addDays(candidate, 1);
+      guard++;
       continue;
     }
 
@@ -204,12 +183,78 @@ export async function nextWorkingShiftDate(
     }
 
     candidate = addDays(candidate, 1);
+    guard++;
   }
+  return snapToShiftTime(candidate, workShift, true);
 }
 
-/**
- * 🟢 FIXED: Add N WORKING DAYS from startDate incorporating Department Holiday & Working Week Rules
- */
+export async function prevWorkingShiftDate(
+  baseDate,
+  workShiftId,
+  options = {},
+  userOrDeptId = null,
+) {
+  const { skipHolidays = true } = options;
+  let candidate = startOfDay(new Date(baseDate));
+
+  const workShift =
+    typeof workShiftId === "object" && workShiftId?.endTime
+      ? workShiftId
+      : await WorkShift.findById(workShiftId).lean();
+  if (!workShift) throw new Error("WorkShift not found");
+
+  let guard = 0;
+  while (guard < 366) {
+    if (skipHolidays && (await isHoliday(candidate, userOrDeptId))) {
+      candidate = addDays(candidate, -1);
+      guard++;
+      continue;
+    }
+
+    if (await isWorkingDay(candidate, workShift, userOrDeptId)) {
+      return snapToShiftTime(candidate, workShift, false);
+    }
+
+    candidate = addDays(candidate, -1);
+    guard++;
+  }
+  return snapToShiftTime(candidate, workShift, false);
+}
+
+export async function resolveShiftAlignedStart(
+  baseInput,
+  workShift,
+  userOrDeptId = null,
+) {
+  const isDateOnlyStr =
+    typeof baseInput === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(baseInput.trim());
+
+  let dt;
+  if (isDateOnlyStr) {
+    const [y, m, d] = baseInput.trim().split("-").map(Number);
+    dt = new Date(y, m - 1, d, 0, 0, 0, 0);
+    return nextWorkingShiftDate(dt, workShift, {}, userOrDeptId);
+  }
+
+  dt = new Date(baseInput);
+  const working = await isWorkingDay(dt, workShift, userOrDeptId);
+  const holiday = await isHoliday(dt, userOrDeptId);
+  const shiftStart = snapToShiftTime(dt, workShift, true);
+  const shiftEnd = snapToShiftTime(dt, workShift, false);
+
+  if (!working || holiday || dt >= shiftEnd) {
+    const nextDay = dt >= shiftEnd ? addDays(dt, 1) : dt;
+    return nextWorkingShiftDate(nextDay, workShift, {}, userOrDeptId);
+  }
+
+  if (dt < shiftStart) {
+    return shiftStart;
+  }
+
+  return dt;
+}
+
 export async function addWorkingDaysHoliday(
   startDate,
   daysCount,
@@ -223,14 +268,16 @@ export async function addWorkingDaysHoliday(
   }
 
   const numericDays = Number(daysCount);
-
   if (!Number.isFinite(numericDays)) {
     return null;
   }
 
   const { skipHolidays = true } = options;
 
-  const workShift = await WorkShift.findById(workShiftId).lean();
+  const workShift =
+    typeof workShiftId === "object" && workShiftId?.endTime
+      ? workShiftId
+      : await WorkShift.findById(workShiftId).lean();
 
   if (!workShift) {
     throw new Error("WorkShift not found");
@@ -238,29 +285,185 @@ export async function addWorkingDaysHoliday(
 
   const isNegative = numericDays < 0;
   const step = isNegative ? -1 : 1;
+  const targetSteps = Math.abs(Math.trunc(numericDays));
 
-  const dayOffset = Math.abs(numericDays) - 1;
+  let current = startOfDay(new Date(startDate));
 
-  let current = new Date(startDate);
-
-  if (dayOffset > 0) {
-    current = addDays(current, step * dayOffset);
+  let guard = 0;
+  while (guard < 366) {
+    const holiday = skipHolidays && (await isHoliday(current, userOrDeptId));
+    const working = await isWorkingDay(current, workShift, userOrDeptId);
+    if (!holiday && working) break;
+    current = addDays(current, step);
+    guard++;
   }
 
-  while (true) {
-    const holiday = skipHolidays && (await isHoliday(current, userOrDeptId));
+  let remaining = isNegative ? targetSteps : Math.max(0, targetSteps - 1);
 
+  while (remaining > 0) {
+    current = addDays(current, step);
+    const holiday = skipHolidays && (await isHoliday(current, userOrDeptId));
     const working = await isWorkingDay(current, workShift, userOrDeptId);
+    if (!holiday && working) {
+      remaining--;
+    }
+  }
+
+  return snapToShiftTime(current, workShift, false);
+}
+/**
+ * 🟢 Uniform Hour-Based Offset Calculator (Days converted to * 24 hours)
+ * Example:
+ * - Anchor: 12 Dec 11:00 AM + 48 hours (2 days) -> 14 Dec 11:00 AM (or snapped to working shift if off/holiday)
+ * - Anchor: 12 Dec 11:00 AM - 48 hours (-2 days) -> 10 Dec 11:00 AM
+ */
+export async function calculateOffsetHoursWithShiftSnap(
+  anchorDate,
+  totalHoursOffset,
+  workShiftId,
+  userOrDeptId = null,
+) {
+  const numericHours = Number(totalHoursOffset);
+  const workShift =
+    typeof workShiftId === "object" && workShiftId?.startTime
+      ? workShiftId
+      : await WorkShift.findById(workShiftId).lean();
+
+  if (!workShift) {
+    throw new Error("WorkShift not found");
+  }
+
+  if (!Number.isFinite(numericHours) || numericHours === 0) {
+    return snapToShiftTime(anchorDate, workShift, false);
+  }
+
+  const isNegative = numericHours < 0;
+  // Exact hours offset (e.g., 2 days = 48 * 3600 * 1000 ms)
+  const targetTime = new Date(
+    new Date(anchorDate).getTime() + numericHours * 60 * 60 * 1000,
+  );
+
+  // Check if target landing day is a holiday or non-working weekday
+  let adjusted = new Date(targetTime);
+  let guard = 0;
+  while (guard < 366) {
+    const holiday = await isHoliday(adjusted, userOrDeptId);
+    const working = await isWorkingDay(adjusted, workShift, userOrDeptId);
 
     if (!holiday && working) {
       break;
     }
 
-    // Always move forward to the next valid date
-    current = addDays(current, 1);
+    // Move to next valid working day (or previous if negative offset)
+    adjusted = addDays(adjusted, isNegative ? -1 : 1);
+    adjusted = snapToShiftTime(adjusted, workShift, false);
+    guard++;
   }
 
-  return snapToShiftTime(current, workShift, false);
+  return adjusted;
+}
+export async function calculateWorkingHoursWithShiftSnap(
+  anchorDate,
+  hoursOffset,
+  workShiftId,
+  userOrDeptId = null,
+) {
+  const numericHours = Number(hoursOffset);
+  if (!Number.isFinite(numericHours) || numericHours === 0) {
+    return new Date(anchorDate);
+  }
+
+  const workShift =
+    typeof workShiftId === "object" && workShiftId?.startTime
+      ? workShiftId
+      : await WorkShift.findById(workShiftId).lean();
+
+  if (!workShift) {
+    throw new Error("WorkShift not found");
+  }
+
+  const isNegative = numericHours < 0;
+  let remainingMs = Math.abs(numericHours) * 60 * 60 * 1000;
+  let cursor = new Date(anchorDate);
+
+  let safetyLoop = 0;
+  while (remainingMs > 0 && safetyLoop < 366) {
+    safetyLoop++;
+    const holiday = await isHoliday(cursor, userOrDeptId);
+    const working = await isWorkingDay(cursor, workShift, userOrDeptId);
+
+    if (holiday || !working) {
+      cursor = isNegative
+        ? await prevWorkingShiftDate(
+            addDays(cursor, -1),
+            workShift,
+            {},
+            userOrDeptId,
+          )
+        : await nextWorkingShiftDate(
+            addDays(cursor, 1),
+            workShift,
+            {},
+            userOrDeptId,
+          );
+      continue;
+    }
+
+    const shiftStart = snapToShiftTime(cursor, workShift, true);
+    const shiftEnd = snapToShiftTime(cursor, workShift, false);
+
+    if (!isNegative) {
+      if (cursor < shiftStart) cursor = shiftStart;
+      if (cursor >= shiftEnd) {
+        cursor = await nextWorkingShiftDate(
+          addDays(cursor, 1),
+          workShift,
+          {},
+          userOrDeptId,
+        );
+        continue;
+      }
+
+      const availableMs = shiftEnd.getTime() - cursor.getTime();
+      if (remainingMs <= availableMs) {
+        return new Date(cursor.getTime() + remainingMs);
+      }
+
+      remainingMs -= availableMs;
+      cursor = await nextWorkingShiftDate(
+        addDays(cursor, 1),
+        workShift,
+        {},
+        userOrDeptId,
+      );
+    } else {
+      if (cursor > shiftEnd) cursor = shiftEnd;
+      if (cursor <= shiftStart) {
+        cursor = await prevWorkingShiftDate(
+          addDays(cursor, -1),
+          workShift,
+          {},
+          userOrDeptId,
+        );
+        continue;
+      }
+
+      const availableMs = cursor.getTime() - shiftStart.getTime();
+      if (remainingMs <= availableMs) {
+        return new Date(cursor.getTime() - remainingMs);
+      }
+
+      remainingMs -= availableMs;
+      cursor = await prevWorkingShiftDate(
+        addDays(cursor, -1),
+        workShift,
+        {},
+        userOrDeptId,
+      );
+    }
+  }
+
+  return cursor;
 }
 
 export async function addWorkingDays(
@@ -273,7 +476,6 @@ export async function addWorkingDays(
   if (!daysCount || daysCount <= 0) return null;
 
   const { skipHolidays = true } = options;
-
   let current = new Date(startDate);
 
   const workShift = await WorkShift.findById(workShiftId).lean();
@@ -293,7 +495,6 @@ export async function addWorkingDays(
   return snapToShiftTime(current, workShift, false);
 }
 
-// ==================== BACKWARD COMPATIBILITY ====================
 export const calculateActivationDate = (baseDate, frequency, xValue) => {
   const date = moment(baseDate);
   if (frequency === "T+X in days") {
@@ -304,14 +505,17 @@ export const calculateActivationDate = (baseDate, frequency, xValue) => {
   return date.toDate();
 };
 
-// ==================== EXPORTS ====================
 export default {
   isHoliday,
   isWorkingDay,
   snapToShiftTime,
   nextWorkingShiftDate,
+  prevWorkingShiftDate,
+  resolveShiftAlignedStart,
   addWorkingDays,
   calculateActivationDate,
   addWorkingDaysHoliday,
+  calculateOffsetHoursWithShiftSnap,
+  calculateWorkingHoursWithShiftSnap,
   getDepartmentSchedule,
 };

@@ -44,6 +44,8 @@ const FmsTaskSchema = new mongoose.Schema(
         "Monthly",
         "Start+X in days",
         "Start+X in hours",
+        "Start-X in days",
+        "Start-X in hours",
         "Form Event+X in days", // 🟢 FORM EVENT RELATIVE DATES
         "Form Event+X in hours", // 🟢 FORM EVENT RELATIVE HOURS
         "Task+X in days",
