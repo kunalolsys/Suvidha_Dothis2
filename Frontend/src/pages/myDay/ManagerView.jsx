@@ -470,8 +470,9 @@ const FilterBar = ({
             showSearch
             allowClear
             placeholder="All Doers"
-            className="w-[170px]"
+            className="w-[235px]"
             style={{ height: 36 }}
+            popupMatchSelectWidth={260}
             value={selectedDoer === "all" ? undefined : selectedDoer}
             onChange={(val) =>
               handleFilterChange(setSelectedDoer, val || "all")
@@ -521,7 +522,7 @@ const FilterBar = ({
               onValueChange={(val) => setSelectedTemplate(val)}
               disabled={loading}
             >
-              <SelectTrigger className="h-9 w-[170px] rounded-lg border-slate-200 bg-white text-xs font-medium text-slate-700 shadow-2xs hover:border-slate-300 focus:ring-2 focus:ring-indigo-500/15">
+              <SelectTrigger className="h-9 w-[180px] rounded-lg border-slate-200 bg-white text-xs font-medium text-slate-700 shadow-2xs hover:border-slate-300 focus:ring-2 focus:ring-indigo-500/15">
                 <SelectValue
                   placeholder={loading ? "Loading..." : "All Templates"}
                 />
@@ -848,27 +849,37 @@ const ManagerView = () => {
   }, [socket]);
 
   const getViewDetails = () => {
-    const roleName = currentUser.role?.name;
-    switch (roleName) {
-      case "Manager":
+    const rawRole =
+      typeof currentUser?.role === "string"
+        ? currentUser.role
+        : currentUser?.role?.displayName || currentUser?.role?.name || "";
+
+    const normalizedRole = String(rawRole).trim().toLowerCase();
+
+    switch (normalizedRole) {
+      case "manager":
         return {
           title: "Manager View",
           description:
             "Monitor team task progress, pending approvals, and daily workflow deadlines",
         };
-      case "Sr. Manager":
+      case "sr. manager":
+      case "sr._manager":
+      case "senior manager":
         return {
           title: "Sr. Manager View",
           description:
             "Oversee department-wide tasks, escalations, and team performance across managers",
         };
-      case "Owner":
+      case "owner":
         return {
           title: "Owner View",
           description:
             "Track organization-wide operations, task completion trends, and critical bottlenecks",
         };
-      case "Admin":
+      case "admin":
+      case "super":
+      case "superadmin":
         return {
           title: "Admin View",
           description:
@@ -876,7 +887,7 @@ const ManagerView = () => {
         };
       default:
         return {
-          title: "View",
+          title: "Task View",
           description:
             "Track and manage assigned tasks, upcoming deadlines, and workflow statuses",
         };

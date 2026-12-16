@@ -19,7 +19,7 @@ router.put('/templates/:id',authenticateJWT,  fmsTemplateController.updateTempla
 router.delete('/templates/:id',authenticateJWT,  fmsTemplateController.deleteTemplate);
 router.post('/templates/:id/tasks-list',authenticateJWT,  fmsTemplateController.getTemplateTasks);
 router.get('/templates/export',authenticateJWT,  fmsTemplateController.exportTemplate);
-
+router.post("/templates/:id/duplicate",authenticateJWT, fmsTaskController.duplicateFmsTemplate);
 // BRD 5.2 Template Tasks (Bulk + Single) - FIXED ROUTES
 router.post('/templates/:id/tasks', authenticateJWT, upload.array('files'), fmsTaskController.createFmsTasks);
 router.get('/fms-templates/:id/tasks',authenticateJWT,  fmsTaskController.getFmsTasksByTemplate);

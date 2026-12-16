@@ -540,7 +540,7 @@ function Table({
         <table
           data-slot="table"
           className={cn(
-            "w-full caption-bottom text-xs border-separate border-spacing-0",
+            "w-full caption-bottom text-sm border-separate border-spacing-0",
             className,
           )}
           {...props}
@@ -761,7 +761,7 @@ function TableBody({
         <tr>
           <td
             colSpan={colSpan}
-            className="px-4 py-16 text-center text-xs text-slate-500 bg-white"
+            className="px-4 py-16 text-center text-sm text-slate-500 bg-white"
           >
             <div className="inline-flex items-center justify-center gap-2">
               <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
@@ -775,7 +775,7 @@ function TableBody({
         <tr>
           <td
             colSpan={colSpan}
-            className="px-4 py-16 text-center text-xs text-slate-500 bg-white"
+            className="px-4 py-16 text-center text-sm text-slate-500 bg-white"
           >
             <div className="inline-flex flex-col items-center justify-center gap-1.5">
               <Inbox className="h-5 w-5 text-slate-300" />
@@ -1239,7 +1239,7 @@ function TableCell({
       data-slot="table-cell"
       style={stickyStyle}
       className={cn(
-        "px-2.5 py-2 text-left align-middle text-xs leading-tight text-slate-700 whitespace-nowrap border-b border-slate-100 transition-colors duration-150 [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+        "px-2.5 py-2 text-left align-middle text-sm leading-tight text-slate-700 whitespace-nowrap border-b border-slate-100 transition-colors duration-150 [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
         isPinned &&
           "sticky z-10 bg-white group-even/row:bg-slate-50 group-hover/row:bg-slate-100",
         pinSide === "left" && isPinBoundary && "border-r border-slate-200",

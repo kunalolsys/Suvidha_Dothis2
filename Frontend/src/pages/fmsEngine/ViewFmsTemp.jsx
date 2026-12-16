@@ -10,6 +10,7 @@ import {
   FilePlus,
   Check,
   Pencil,
+  Zap,
 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
@@ -47,7 +48,13 @@ import { ScrollArea, ScrollBar } from "../../components/ui/scroll-area";
 // Modals
 import ChecklistModal from "../../components/ChecklistModal";
 import CustomFormModal from "../../components/CustomFormModal";
-import { DatePicker, Divider, Popconfirm, Spin } from "antd";
+import {
+  DatePicker,
+  Divider,
+  Popconfirm,
+  Spin,
+  Select as AntdSelect,
+} from "antd";
 import dayjs from "dayjs";
 import { Badge } from "../../components/ui";
 import api from "../../lib/api";
@@ -198,8 +205,6 @@ const ViewFmsTemp = () => {
       description: "",
       fmsDuration: "Timeless",
       endDate: "",
-      // manager: "",
-      // srManager: "",
     },
     onSubmit: async (values) => {
       setLoading(true);
@@ -210,10 +215,6 @@ const ViewFmsTemp = () => {
             return;
           }
 
-          // if (!values.manager) {
-          //   toast.error("Manager is required");
-          //   return;
-          // }
           const payload = {
             ...values,
           };
@@ -239,10 +240,6 @@ const ViewFmsTemp = () => {
 
           if (!task.description?.trim()) {
             validationErrors.push(`Row ${row}: Description required`);
-          }
-
-          if (!task.dept) {
-            validationErrors.push(`Row ${row}: Department required`);
           }
 
           if (!task.doer) {
@@ -294,7 +291,6 @@ const ViewFmsTemp = () => {
               fmsTemplateId: templateId,
               taskId: task.taskId,
               description: task.description,
-              departmentOfAssignToUser: task.dept,
               assignedTo: task.doer,
               frequency: task.frequency || "None",
               linkedWithForm: task.linkedWithForm === "yes",
@@ -357,8 +353,6 @@ const ViewFmsTemp = () => {
         description: data.description,
         fmsDuration: data.fmsDuration,
         endDate: data.endDate,
-        // manager: data.manager?._id,
-        // srManager: data.srManager?._id,
       });
     } catch (err) {
       console.error(err);
@@ -403,6 +397,7 @@ const ViewFmsTemp = () => {
 
     setTasks((prev) =>
       prev.map((t, i) => {
+        if (t.isFromAPI) return t;
         const generatedId = `${templateFMSId}_T${i + 1}`;
         if (t.taskId === generatedId) return t;
         return {
@@ -436,16 +431,6 @@ const ViewFmsTemp = () => {
         description: values.description,
         fmsDuration: values.fmsDuration,
         endDate: values.endDate,
-        // manager:
-        //   typeof values.manager === "object"
-        //     ? values.manager._id
-        //     : values.manager,
-
-        // srManager:
-        //   typeof values.srManager === "object"
-        //     ? values.srManager._id
-        //     : values.srManager,
-
         tasks: cleanedTasks,
       };
 
@@ -582,7 +567,6 @@ const ViewFmsTemp = () => {
         fmsTemplateId: templateId,
         taskId: task.taskId,
         description: task.description,
-        departmentOfAssignToUser: task.dept,
         assignedTo: task.doer,
         frequency: task.frequency || "None",
         linkedWithForm: task.linkedWithForm === "yes",
@@ -624,18 +608,28 @@ const ViewFmsTemp = () => {
 
   return (
     <Card className="m-6 shadow-lg">
-      <CardHeader className="border-b">
-        <div className="flex justify-between items-center">
-          <div className="flex flex-col">
-            <CardTitle className="text-lg font-semibold">
-              View FMS Template
-            </CardTitle>
-
-            {templateCreated && (
-              <span className="text-xs text-muted-foreground">
-                ID: {templateFMSId}
-              </span>
-            )}
+      <CardHeader className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-6 py-5 border-b border-slate-200/10">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 border border-white/15">
+              <Zap className="h-5 w-5 text-indigo-300" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <CardTitle className="text-lg sm:text-xl font-bold tracking-tight text-white">
+                  View FMS Template
+                </CardTitle>
+                {templateCreated && (
+                  <span className="inline-flex items-center rounded-full bg-indigo-500/20 border border-indigo-400/30 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-indigo-200">
+                    ID: {templateFMSId}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-300 mt-0.5">
+                Inspect workflow configuration, task sequence, and assigned
+                owners
+              </p>
+            </div>
           </div>
         </div>
       </CardHeader>
@@ -665,46 +659,6 @@ const ViewFmsTemp = () => {
                   placeholder="Enter template name"
                 />
               </div>
-
-              {/* <div className="space-y-2">
-                <Label>Manager *</Label>
-                <Select
-                  disabled={isAlreadyLaunched}
-                  value={formik.values.manager}
-                  onValueChange={(v) => formik.setFieldValue("manager", v)}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select Manager" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {managers.map((u) => (
-                      <SelectItem key={u._id} value={u._id}>
-                        {u.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div> */}
-
-              {/* <div className="space-y-2">
-                <Label>Sr Manager</Label>
-                <Select
-                  disabled={isAlreadyLaunched}
-                  value={formik.values.srManager}
-                  onValueChange={(v) => formik.setFieldValue("srManager", v)}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select Sr Manager" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {srManagers.map((u) => (
-                      <SelectItem key={u._id} value={u._id}>
-                        {u.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div> */}
 
               <div className="space-y-2">
                 <Label>FMS Duration</Label>
@@ -830,7 +784,6 @@ const ViewFmsTemp = () => {
                       <TableRow>
                         <TableHead className="w-[180px]">Task Id</TableHead>
                         <TableHead className="w-[300px]">Description</TableHead>
-                        <TableHead className="w-[140px]">Department</TableHead>
                         <TableHead className="w-[140px]">Doer</TableHead>
                         <TableHead className="w-[120px]">
                           Is Dependent?
@@ -861,7 +814,7 @@ const ViewFmsTemp = () => {
                     <TableBody>
                       {loadingTasks ? (
                         <TableRow>
-                          <TableCell colSpan={16} className="text-center">
+                          <TableCell colSpan={14} className="text-center">
                             <div className="flex justify-center items-center h-32">
                               <Spin />
                             </div>
@@ -900,55 +853,27 @@ const ViewFmsTemp = () => {
                                 />
                               </TableCell>
                               <TableCell>
-                                <Select
+                                <AntdSelect
+                                  showSearch
                                   disabled={!isEditable}
-                                  value={task.dept}
-                                  onValueChange={(v) =>
-                                    handleTaskChange(index, "dept", v)
-                                  }
-                                >
-                                  <SelectTrigger className="w-[90px]">
-                                    <SelectValue />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {departments.map((d) => (
-                                      <SelectItem key={d._id} value={d._id}>
-                                        {d.name}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                              </TableCell>
-                              <TableCell>
-                                <Select
-                                  disabled={!isEditable || !task.dept}
-                                  value={task.doer}
-                                  onValueChange={(v) =>
+                                  value={task.doer || undefined}
+                                  placeholder="Select user"
+                                  optionFilterProp="label"
+                                  onChange={(v) =>
                                     handleTaskChange(index, "doer", v)
                                   }
-                                >
-                                  <SelectTrigger className="w-[90px]">
-                                    <SelectValue />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {filteredUser
-                                      .filter((u) =>
-                                        task.dept
-                                          ? u.department?.some(
-                                              (d) =>
-                                                String(d._id) ===
-                                                String(task.dept),
-                                            )
-                                          : true,
-                                      )
-                                      .slice(0, 10)
-                                      .map((u) => (
-                                        <SelectItem key={u._id} value={u._id}>
-                                          {u.name}
-                                        </SelectItem>
-                                      ))}
-                                  </SelectContent>
-                                </Select>
+                                  className="w-[140px]"
+                                  popupMatchSelectWidth={200}
+                                  filterOption={(input, option) =>
+                                    (option?.label ?? "")
+                                      .toLowerCase()
+                                      .includes(input.toLowerCase())
+                                  }
+                                  options={allUsers.map((u) => ({
+                                    value: u._id,
+                                    label: u.name,
+                                  }))}
+                                />
                               </TableCell>
 
                               <TableCell>
@@ -1108,18 +1033,12 @@ const ViewFmsTemp = () => {
                                         <SelectItem value="Start+X in days">
                                           Start+X in days
                                         </SelectItem>
-                                        {/* <SelectItem value="Start+X in hours">
-            Start+X in hours
-          </SelectItem> */}
 
                                         {!isFirstTaskLinkedWithForm && (
                                           <>
                                             <SelectItem value="Start-X in days">
                                               Start-X in days
                                             </SelectItem>
-                                            {/* <SelectItem value="Start-X in hours">
-                Start-X in hours
-              </SelectItem> */}
                                           </>
                                         )}
 

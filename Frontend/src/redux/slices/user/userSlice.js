@@ -13,7 +13,7 @@ export const fetchUsers = createAsyncThunk(
         selectedDepartment = [],
         selectedShift = "",
         debouncedSearch = "",
-        selectedStatus = "all", 
+        selectedStatus = "all",
         sortBy = "name",
         sortOrder = "asc",
       } = params;
@@ -31,7 +31,7 @@ export const fetchUsers = createAsyncThunk(
         assignShift:
           selectedShift == "all" ? undefined : selectedShift || undefined,
         search: debouncedSearch || undefined,
-        status: selectedStatus || "all", // ✅ "all" | "active" | "inactive" | "deleted"
+        status: selectedStatus || "all", // "all" | "active" | "inactive" | "deleted"
         sortBy,
         sortOrder,
       };
@@ -60,6 +60,8 @@ export const addUser = createAsyncThunk(
     }
   },
 );
+
+// Async thunk to import users
 export const importUsers = createAsyncThunk(
   "users/importUsers",
   async (file, { rejectWithValue }) => {
@@ -73,7 +75,7 @@ export const importUsers = createAsyncThunk(
         },
       });
 
-      return response.data; // Expects { status, message, data: { validCount, errorCount, errorRows } }
+      return response.data;
     } catch (error) {
       return rejectWithValue(
         error.response?.data?.message || "Failed to import users",
@@ -81,6 +83,8 @@ export const importUsers = createAsyncThunk(
     }
   },
 );
+
+// Async thunk to get users for dropdown
 export const getUserForDrop = createAsyncThunk(
   "users/getAllUserForDrop",
   async (params = {}, { rejectWithValue }) => {
@@ -124,15 +128,15 @@ export const deleteUser = createAsyncThunk(
   "users/deleteUser",
   async (userId, { rejectWithValue }) => {
     try {
-      // We don't need the response data, just confirmation of deletion
       await api.delete(`/setup/users/${userId}`);
-      return userId; // Return the ID to identify which user to remove from the state
+      return userId;
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || error.message);
     }
   },
 );
-// Async thunk to export a users
+
+// Async thunk to export users
 export const exportUsers = createAsyncThunk(
   "users/exportUsers",
   async (params = {}, { rejectWithValue }) => {
@@ -170,20 +174,24 @@ const userSlice = createSlice({
   name: "users",
   initialState: {
     users: [],
-    dropdownUsers: [], // 🔥 NEW
+    dropdownUsers: [],
     pagination: {
       total: 0,
       page: 1,
       limit: 10,
       totalPages: 1,
     },
-    currentUser: null,
+    currentUser: null, // Always holds the logged-in user
+    selectedUser: null, // Holds the user being viewed/edited
     status: "idle", // 'idle' | 'loading' | 'succeeded' | 'failed'
     error: null,
   },
   reducers: {
     setCurrentUser: (state, action) => {
       state.currentUser = action.payload;
+    },
+    clearSelectedUser: (state) => {
+      state.selectedUser = null;
     },
   },
   extraReducers: (builder) => {
@@ -201,68 +209,77 @@ const userSlice = createSlice({
         state.status = "failed";
         state.error = action.payload;
       })
+
+      // Get Users For Dropdown
       .addCase(getUserForDrop.pending, (state) => {
         state.status = "loading";
       })
       .addCase(getUserForDrop.fulfilled, (state, action) => {
         state.status = "succeeded";
-        state.dropdownUsers = action.payload; // 🔥 store separately
+        state.dropdownUsers = action.payload;
       })
       .addCase(getUserForDrop.rejected, (state, action) => {
         state.status = "failed";
         state.error = action.payload;
       })
-      // Fetch User by ID
+
+      // Fetch User by ID (Populates selectedUser, never overwrites currentUser)
       .addCase(fetchUserById.pending, (state) => {
         state.status = "loading";
       })
       .addCase(fetchUserById.fulfilled, (state, action) => {
         state.status = "succeeded";
-        state.currentUser = action.payload;
+        state.selectedUser = action.payload;
       })
       .addCase(fetchUserById.rejected, (state, action) => {
         state.status = "failed";
         state.error = action.payload;
       })
+
       // Add User
       .addCase(addUser.pending, (state) => {
         state.status = "loading";
       })
-      .addCase(addUser.fulfilled, (state, action) => {
-        state.status = "succeeded";
-        // Instead of just pushing, we mark the state as 'idle'
-        // to trigger a refetch on the Users.jsx page.
+      .addCase(addUser.fulfilled, (state) => {
         state.status = "idle";
       })
       .addCase(addUser.rejected, (state, action) => {
         state.status = "failed";
         state.error = action.payload;
       })
+
       // Update User
       .addCase(updateUser.pending, (state) => {
         state.status = "loading";
       })
       .addCase(updateUser.fulfilled, (state, action) => {
         state.status = "succeeded";
-        const index = state.users.findIndex(
-          (user) => user._id === action.payload._id,
-        );
-        if (index !== -1) {
-          state.users[index] = action.payload;
+        if (action.payload?._id) {
+          const index = state.users.findIndex(
+            (user) => user._id === action.payload._id,
+          );
+          if (index !== -1) {
+            state.users[index] = action.payload;
+          }
+          state.selectedUser = action.payload;
+
+          // Only update currentUser if the logged-in user edited their own profile
+          if (state.currentUser?._id === action.payload._id) {
+            state.currentUser = action.payload;
+          }
         }
-        state.currentUser = action.payload;
       })
       .addCase(updateUser.rejected, (state, action) => {
         state.status = "failed";
         state.error = action.payload;
       })
+
       // Delete User
       .addCase(deleteUser.pending, (state) => {
         state.status = "loading";
       })
       .addCase(deleteUser.fulfilled, (state, action) => {
         state.status = "succeeded";
-        // Filter out the deleted user from the state
         state.users = state.users.filter((user) => user._id !== action.payload);
       })
       .addCase(deleteUser.rejected, (state, action) => {
@@ -272,6 +289,6 @@ const userSlice = createSlice({
   },
 });
 
-export const { setCurrentUser } = userSlice.actions;
+export const { setCurrentUser, clearSelectedUser } = userSlice.actions;
 
 export default userSlice.reducer;

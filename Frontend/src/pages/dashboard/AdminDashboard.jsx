@@ -189,7 +189,13 @@ const AdminDashboard = () => {
     list.forEach((t) => {
       const dept = t.departmentOfAssignToUser?.name || "General";
       if (!map[dept]) {
-        map[dept] = { name: dept, completed: 0, pending: 0, overdue: 0, total: 0 };
+        map[dept] = {
+          name: dept,
+          completed: 0,
+          pending: 0,
+          overdue: 0,
+          total: 0,
+        };
       }
       map[dept].total += 1;
       if (t.status === "Completed") map[dept].completed += 1;
@@ -310,7 +316,9 @@ const AdminDashboard = () => {
 
   const completionRate =
     dynamicStats.totalTasks > 0
-      ? Math.round((dynamicStats.completedTasks / dynamicStats.totalTasks) * 100)
+      ? Math.round(
+          (dynamicStats.completedTasks / dynamicStats.totalTasks) * 100,
+        )
       : 0;
 
   const pendingRate =
@@ -745,7 +753,7 @@ const AdminDashboard = () => {
             </div>
 
             {/* Bottom Summary Pills */}
-            {!dashboardLoading && (
+            {/* {!dashboardLoading && (
               <div className="mt-4 pt-3.5 border-t border-slate-100 grid grid-cols-3 gap-2 text-center">
                 <div className="rounded-xl bg-emerald-50/70 border border-emerald-100 px-2 py-2">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
@@ -772,7 +780,7 @@ const AdminDashboard = () => {
                   </p>
                 </div>
               </div>
-            )}
+            )} */}
           </div>
         </div>
 

@@ -346,19 +346,32 @@ const UpcomingOngoingFms = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50/30 p-4">
       <Card className="border-0 shadow-lg bg-white/80 backdrop-blur-sm">
-        <CardHeader className="border-b border-gray-200/50">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <div className="p-2 bg-blue-100 rounded-lg">
-                <Zap className="w-5 h-5 text-blue-600" />
+        <CardHeader className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-6 py-5 border-b border-white/10">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            {/* Left: Icon Badge + Title & Subtitle */}
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 border border-white/15">
+                <Zap className="h-5 w-5 text-indigo-300" />
               </div>
-              <CardTitle className="text-xl font-bold text-gray-900">
-                FMS Status
-              </CardTitle>
+              <div>
+                <div className="flex items-center gap-2.5">
+                  <CardTitle className="text-lg sm:text-xl font-bold tracking-tight text-white">
+                    FMS Status
+                  </CardTitle>
+                  <span className="rounded-full bg-indigo-500/20 border border-indigo-400/30 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-200">
+                    Live Tracker
+                  </span>
+                </div>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  Monitor active workflow instances, step progress, and
+                  completion status
+                </p>
+              </div>
             </div>
 
-            <div className="relative w-full sm:w-[280px]">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400 pointer-events-none" />
+            {/* Right: Dark-Themed Search Input */}
+            <div className="relative w-full sm:w-[290px]">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-300 pointer-events-none" />
               <Input
                 type="search"
                 placeholder="Search FMS..."
@@ -367,7 +380,7 @@ const UpcomingOngoingFms = () => {
                   setSearchTerm(e.target.value);
                   setPage(1);
                 }}
-                className="h-9 w-full pl-9 rounded-lg border-slate-200 bg-white text-xs text-slate-800 placeholder:text-slate-400 shadow-2xs focus-visible:border-indigo-400 focus-visible:ring-2 focus-visible:ring-indigo-500/15"
+                className="h-9 w-full pl-9 rounded-xl border-white/15 bg-white/10 text-xs text-white placeholder:text-slate-300 focus-visible:border-indigo-400 focus-visible:bg-white/15 focus-visible:ring-2 focus-visible:ring-indigo-400/25 transition-all"
               />
             </div>
           </div>

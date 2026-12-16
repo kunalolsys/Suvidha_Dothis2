@@ -5,6 +5,7 @@ import Department from "../models/Department.js";
 import { handleAsync } from "../utils/handleAsync.js";
 import AppError from "../utils/AppError.js";
 import { createLog } from "./logController.js";
+import Counter from "../models/Counter.js";
 
 //**CREATE FMS TASK */
 export const createFmsTasks = handleAsync(async (req, res, next) => {
@@ -117,7 +118,127 @@ export const createFmsTasks = handleAsync(async (req, res, next) => {
     errors,
   });
 });
+export const duplicateFmsTemplate = handleAsync(async (req, res, next) => {
+  const { id } = req.params;
 
+  // 1. Original template fetch karein
+  const originalTemplate = await FmsTemplate.findOne({
+    _id: id,
+    isDeleted: false,
+  }).lean();
+
+  if (!originalTemplate) {
+    return next(new AppError("Original FMS template not found", 404));
+  }
+
+  // 2. Unique templateName generate karein (e.g., "Sales FMS (Copy)", "Sales FMS (Copy 2)")
+  const baseName = `${originalTemplate.templateName} (Copy)`;
+  let newTemplateName = baseName;
+  let copyIndex = 2;
+
+  while (
+    await FmsTemplate.exists({
+      templateName: newTemplateName,
+      isDeleted: false,
+    })
+  ) {
+    newTemplateName = `${originalTemplate.templateName} (Copy ${copyIndex})`;
+    copyIndex++;
+  }
+
+  // 3. Naya FmsTemplate create karein (fmsId pre-save hook se auto-generate hoga, e.g., "F12")
+  const userId = req.cookies?.userId || req.user?._id || originalTemplate.user;
+  const newTemplate = await FmsTemplate.create({
+    templateName: newTemplateName,
+    description: originalTemplate.description,
+    fmsDuration: originalTemplate.fmsDuration,
+    endDate:
+      originalTemplate.fmsDuration === "Fixed Period"
+        ? originalTemplate.endDate
+        : undefined,
+    user: userId,
+    isLaunched: false,
+    tasks: [],
+  });
+
+  // 4. Original template ke saare tasks order ke saath fetch karein
+  const originalTasks = await FmsTask.find({
+    fmsTemplateId: originalTemplate._id,
+  })
+    .sort({ createdAt: 1 })
+    .lean();
+
+  if (originalTasks.length > 0) {
+    const taskIdMap = new Map();
+    const preparedTasks = [];
+
+    for (let i = 0; i < originalTasks.length; i++) {
+      const task = originalTasks[i];
+
+      // Normal prefix format: agar original taskId "F5-T1" tha toh naya "F12-T1" banega,
+      // warna fallback "${newTemplate.fmsId}-T${i + 1}"
+      const suffixMatch = task.taskId?.match(/-(T\d+.*)$/i);
+      const taskSuffix = suffixMatch ? suffixMatch[1] : `T${i + 1}`;
+      const newTaskId = `${newTemplate.fmsId}-${taskSuffix}`;
+
+      if (task.taskId) {
+        taskIdMap.set(task.taskId, newTaskId);
+      }
+
+      // Clean checklist & createdForm (purane _id hatakar)
+      const cleanChecklist = (task.checklist || []).map(({ text }) => ({
+        text,
+        completed: false,
+      }));
+
+      const cleanForm = (task.createdForm || []).map(
+        ({ fieldName, fieldType, options, isMandatory }) => ({
+          fieldName,
+          fieldType,
+          options: (options || []).map(({ label, value }) => ({
+            label,
+            value,
+          })),
+          isMandatory: Boolean(isMandatory),
+          completed: false,
+        }),
+      );
+
+      preparedTasks.push({
+        ...task,
+        _id: undefined,
+        fmsTemplateId: newTemplate._id,
+        taskId: newTaskId,
+        checklist: cleanChecklist,
+        createdForm: cleanForm,
+        assignedBy: userId || task.assignedBy,
+        createdBy: userId || task.createdBy,
+        createdAt: undefined,
+        updatedAt: undefined,
+      });
+    }
+
+    // 5. Dependent tasks ka dependentOn naye taskId se remap karein
+    const finalTasksToInsert = preparedTasks.map((t) => ({
+      ...t,
+      dependentOn:
+        t.isDependent && t.dependentOn && taskIdMap.has(t.dependentOn)
+          ? taskIdMap.get(t.dependentOn)
+          : t.dependentOn,
+    }));
+
+    // 6. Cloned tasks insert karein aur template.tasks array update karein
+    const insertedTasks = await FmsTask.insertMany(finalTasksToInsert);
+    newTemplate.tasks = insertedTasks.map((t) => t._id);
+    await newTemplate.save();
+  }
+
+  return res.status(201).json({
+    success: true,
+    message: `Template duplicated as "${newTemplate.templateName}"`,
+    data: newTemplate,
+  });
+});
 //**GET TASK BY TEMPLATES */
 export const getFmsTasksByTemplate = handleAsync(async (req, res) => {
   const { page = 1, limit = 20, status, assignedTo } = req.query;

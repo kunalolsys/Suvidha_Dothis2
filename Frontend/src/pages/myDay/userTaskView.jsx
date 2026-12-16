@@ -3,6 +3,21 @@ import api from "../../lib/api";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Select } from "antd";
 import {
+  ArrowLeft,
+  RefreshCcw,
+  Search,
+  X,
+  CheckCircle2,
+  Clock,
+  Calendar,
+  AlertCircle,
+  ListChecks,
+  ChevronRight,
+  RotateCcw,
+  GitBranch,
+  Building2,
+} from "lucide-react";
+import {
   TableBody,
   TableCell,
   TableHead,
@@ -13,7 +28,7 @@ import {
 
 /* ─── Design tokens ────────────────────────────────────────────────────────── */
 const C = {
-  bg: "#F0F4FA",
+  bg: "#F8FAFC",
   card: "#FFFFFF",
   surf: "#F8FAFC",
   border: "#E2E8F0",
@@ -45,7 +60,6 @@ const STATUS = {
     text: C.green,
     dot: C.green,
     label: "Completed",
-    icon: "✓",
   },
   Pending: {
     bg: C.amberL,
@@ -53,7 +67,6 @@ const STATUS = {
     text: C.amber,
     dot: C.amber,
     label: "Pending",
-    icon: "◷",
   },
   Upcoming: {
     bg: C.accentL,
@@ -61,7 +74,6 @@ const STATUS = {
     text: C.accent,
     dot: C.accent,
     label: "Upcoming",
-    icon: "⌛",
   },
   Overdue: {
     bg: C.redL,
@@ -69,7 +81,6 @@ const STATUS = {
     text: C.red,
     dot: C.red,
     label: "Overdue",
-    icon: "⚠",
   },
   "In Progress": {
     bg: C.purpleL,
@@ -77,7 +88,6 @@ const STATUS = {
     text: C.purple,
     dot: C.purple,
     label: "In Progress",
-    icon: "▶",
   },
 };
 const getStatus = (s) => STATUS[s] || STATUS.Pending;
@@ -101,8 +111,7 @@ const fmtTime = (iso) =>
 
 const delayDays = (due) => {
   if (!due) return null;
-  const diff = Math.round((new Date() - new Date(due)) / 86400000);
-  return diff;
+  return Math.round((new Date() - new Date(due)) / 86400000);
 };
 
 /* ─── Pill badge ────────────────────────────────────────────────────────────── */
@@ -144,7 +153,9 @@ const ChecklistBar = ({ items }) => {
   const done = items.filter((i) => i.isCompleted).length;
   const pct = Math.round((done / items.length) * 100);
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+    <div
+      style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 96 }}
+    >
       <div
         style={{
           display: "flex",
@@ -293,22 +304,24 @@ const TaskDrawer = ({ task, onClose }) => {
                     fontFamily: "monospace",
                     fontSize: 12,
                     color: C.slate,
-                    background: C.surf,
+                    background: C.card,
                     border: `1px solid ${C.border}`,
                     padding: "2px 8px",
                     borderRadius: 6,
+                    fontWeight: 700,
                   }}
                 >
                   {task.TaskId}
                 </span>
               </div>
               <h2
+                className="uth-display"
                 style={{
                   fontSize: 17,
                   fontWeight: 800,
                   color: C.text,
                   margin: 0,
-                  lineHeight: 1.3,
+                  lineHeight: 1.35,
                 }}
               >
                 {task.title}
@@ -317,16 +330,20 @@ const TaskDrawer = ({ task, onClose }) => {
             <button
               onClick={onClose}
               style={{
-                background: "none",
-                border: "none",
+                background: "rgba(255,255,255,0.8)",
+                border: `1px solid ${C.border}`,
+                borderRadius: 8,
                 cursor: "pointer",
                 color: C.slate,
-                fontSize: 20,
-                padding: 4,
+                width: 30,
+                height: 30,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
                 flexShrink: 0,
               }}
             >
-              ✕
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -370,7 +387,7 @@ const TaskDrawer = ({ task, onClose }) => {
                 margin: 0,
               }}
             >
-              {task.description}
+              {task.description || "No description provided."}
             </p>
           </div>
 
@@ -507,7 +524,8 @@ const TaskDrawer = ({ task, onClose }) => {
                 Department
               </div>
               <Pill bg={C.accentL} text={C.accent} border={C.accentB}>
-                🏢 {task.departmentOfAssignToUser.name}
+                <Building2 className="w-3 h-3" />
+                {task.departmentOfAssignToUser.name}
               </Pill>
             </div>
           )}
@@ -649,7 +667,7 @@ const TaskDrawer = ({ task, onClose }) => {
                   marginBottom: 4,
                 }}
               >
-                🔁 Reopened
+                Reopened
               </div>
               {task.reopenedReason && (
                 <div style={{ fontSize: 13, color: "#991B1B" }}>
@@ -698,11 +716,11 @@ const UserTaskHistory = () => {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [selected, setSelected] = useState(null); // drawer task
+  const [selected, setSelected] = useState(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [typeFilter, setTypeFilter] = useState("All");
-  const [sortBy, setSortBy] = useState("dueDate"); // dueDate | createdAt | title
+  const [sortBy, setSortBy] = useState("dueDate");
   const [sortDir, setSortDir] = useState("desc");
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 10;
@@ -714,9 +732,8 @@ const UserTaskHistory = () => {
       setError(null);
       const res = await api.post("/tasks/filter", {
         userId,
-
         filters: {
-          taskType: typeFilter == "Recurring" ? "recurring" : "All",
+          taskType: typeFilter === "Recurring" ? "recurring" : "All",
         },
         limit: 100000,
       });
@@ -738,7 +755,10 @@ const UserTaskHistory = () => {
     const completed = tasks.filter((t) => t.status === "Completed").length;
     const overdue = tasks.filter((t) => {
       if (t.status === "Completed") return false;
-      return t.dueDate && new Date(t.dueDate) < new Date();
+      return (
+        t.status === "Overdue" ||
+        (t.dueDate && new Date(t.dueDate) < new Date())
+      );
     }).length;
     const pending = tasks.filter((t) => t.status === "Pending").length;
     const upcoming = tasks.filter((t) => t.status === "Upcoming").length;
@@ -749,8 +769,18 @@ const UserTaskHistory = () => {
   // ── Filtered + sorted tasks ────────────────────────────────────────────────
   const filtered = useMemo(() => {
     let out = [...tasks];
-    if (statusFilter !== "All")
-      out = out.filter((t) => t.status === statusFilter);
+    if (statusFilter !== "All") {
+      if (statusFilter === "Overdue") {
+        out = out.filter(
+          (t) =>
+            t.status !== "Completed" &&
+            (t.status === "Overdue" ||
+              (t.dueDate && new Date(t.dueDate) < new Date())),
+        );
+      } else {
+        out = out.filter((t) => t.status === statusFilter);
+      }
+    }
     if (typeFilter !== "All")
       out = out.filter((t) => t.taskType?.includes(typeFilter));
     if (search) {
@@ -792,95 +822,52 @@ const UserTaskHistory = () => {
   };
 
   const SortIcon = ({ col }) => {
-    if (sortBy !== col) return <span style={{ opacity: 0.3 }}>↕</span>;
+    if (sortBy !== col) return <span className="opacity-40 ml-1">↕</span>;
     return (
-      <span style={{ color: C.accent }}>{sortDir === "asc" ? "↑" : "↓"}</span>
+      <span className="text-indigo-300 ml-1">
+        {sortDir === "asc" ? "↑" : "↓"}
+      </span>
     );
   };
 
-  /* ─── Loading ─────────────────────────────────────────────────────────── */
-  if (loading)
-    return (
-      <div
-        style={{
-          minHeight: "100vh",
-          background: C.bg,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontFamily: "'DM Sans',sans-serif",
-        }}
-      >
-        <div style={{ textAlign: "center" }}>
-          <div
-            style={{
-              width: 36,
-              height: 36,
-              border: `3px solid ${C.accentB}`,
-              borderTopColor: C.accent,
-              borderRadius: "50%",
-              animation: "spin 0.8s linear infinite",
-              margin: "0 auto 12px",
-            }}
-          />
-          <div style={{ fontSize: 13, color: C.slate }}>Loading tasks…</div>
-        </div>
-        <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
-      </div>
-    );
+  const hasActiveFilters =
+    statusFilter !== "All" || typeFilter !== "All" || search.trim() !== "";
+
+  const resetAllFilters = () => {
+    setSearch("");
+    setStatusFilter("All");
+    setTypeFilter("All");
+    setSortBy("dueDate");
+    setSortDir("desc");
+    setPage(1);
+  };
 
   /* ─── Error ───────────────────────────────────────────────────────────── */
   if (error)
     return (
-      <div
-        style={{
-          minHeight: "100vh",
-          background: C.bg,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontFamily: "'DM Sans',sans-serif",
-        }}
-      >
-        <div
-          style={{
-            background: C.card,
-            border: `1px solid ${C.border}`,
-            borderRadius: 16,
-            padding: "40px 32px",
-            textAlign: "center",
-            maxWidth: 360,
-          }}
-        >
-          <div style={{ fontSize: 32, marginBottom: 12 }}>⚠️</div>
-          <div
-            style={{
-              fontSize: 15,
-              fontWeight: 700,
-              color: C.text,
-              marginBottom: 6,
-            }}
-          >
-            Failed to load
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+        <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center max-w-sm shadow-sm">
+          <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-rose-50 text-rose-600">
+            <AlertCircle className="w-5 h-5" />
           </div>
-          <div style={{ fontSize: 13, color: C.slate, marginBottom: 20 }}>
-            {error}
+          <div className="text-base font-bold text-slate-900 mb-1">
+            Failed to load task history
           </div>
-          <button
-            onClick={fetchTasks}
-            style={{
-              background: C.accent,
-              color: "#fff",
-              border: "none",
-              borderRadius: 10,
-              padding: "10px 20px",
-              fontSize: 13,
-              fontWeight: 700,
-              cursor: "pointer",
-            }}
-          >
-            Retry
-          </button>
+          <div className="text-xs text-slate-500 mb-5">{error}</div>
+          <div className="flex items-center justify-center gap-2">
+            <button
+              onClick={() => navigate("/reports/mis")}
+              className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              Back to MIS
+            </button>
+            <button
+              onClick={fetchTasks}
+              className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -890,122 +877,65 @@ const UserTaskHistory = () => {
     <div
       style={{
         minHeight: "100vh",
-        fontFamily: "'DM Sans','Segoe UI',sans-serif",
-        padding: "28px 24px",
+        fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
       }}
+      className="bg-slate-50/80 p-4 sm:p-6 antialiased"
     >
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
-        *{box-sizing:border-box}
-        @keyframes spin{to{transform:rotate(360deg)}}
-        @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+        .uth-display { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; }
+        @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
         @keyframes slideIn{from{transform:translateX(100%)}to{transform:translateX(0)}}
-        .task-row{transition:background 0.12s,box-shadow 0.12s}
-        .task-row:hover{background:#F8FAFC!important;box-shadow:0 2px 8px rgba(0,0,0,0.06)}
-        select option{background:#fff;color:${C.text}}
-        input::placeholder{color:${C.slate2}}
       `}</style>
 
-      <div style={{ margin: "0 auto" }}>
-        {/* ── Page header ───────────────────────────────────────────────── */}
-        <div style={{ marginBottom: 24, animation: "fadeUp 0.3s ease" }}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "flex-start",
-              justifyContent: "space-between",
-              flexWrap: "wrap",
-              gap: 12,
-            }}
-          >
-            <div>
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 12,
-                  marginBottom: 4,
-                }}
-              >
-                <div
-                  style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: 12,
-                    background: `linear-gradient(135deg,${C.accent},#4F46E5)`,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: 16,
-                    fontWeight: 800,
-                    color: "#fff",
-                    flexShrink: 0,
-                  }}
-                >
-                  {(userName || "U").charAt(0).toUpperCase()}
-                </div>
-                <div>
-                  <h1
-                    style={{
-                      fontSize: 20,
-                      fontWeight: 800,
-                      color: C.text,
-                      margin: 0,
-                      letterSpacing: "-0.5px",
-                    }}
-                  >
-                    {userName ? `${userName}'s Tasks` : "Task History"}
+      <div className="mx-auto space-y-5">
+        {/* ── Executive Header Card ─────────────────────────────────────── */}
+        <div
+          style={{ animation: "fadeUp 0.25s ease" }}
+          className="rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 px-6 py-5 text-white shadow-sm"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-base font-extrabold text-white shadow-sm ring-1 ring-white/20">
+                {(userName || "U").charAt(0).toUpperCase()}
+              </div>
+              <div>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <h1 className="uth-display text-lg sm:text-xl font-bold tracking-tight text-white m-0">
+                    {userName ? `${userName}'s Tasks` : "User Task History"}
                   </h1>
-                  <div style={{ fontSize: 12, color: C.slate, marginTop: 1 }}>
-                    Complete task timeline and details
-                  </div>
+                  {!loading && (
+                    <span className="rounded-full bg-white/10 border border-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-200">
+                      {stats.pct}% Completion
+                    </span>
+                  )}
                 </div>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  Complete task timeline, SLA status, and checklist details
+                </p>
               </div>
             </div>
-            <div className="flex items-center gap-3">
+
+            <div className="flex items-center gap-2.5 self-start sm:self-auto">
               <button
+                type="button"
                 onClick={() => navigate("/reports/mis")}
-                className="
-                  inline-flex items-center justify-center gap-2
-                  rounded-xl border px-4 py-2.5
-                  text-sm font-semibold
-                  transition-all duration-200
-                  hover:-translate-y-0.5
-                  shadow-sm hover:shadow-md
-                "
-                style={{
-                  background: "#fff",
-                  borderColor: C.border2,
-                  color: C.slate,
-                }}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 px-3.5 py-2 text-xs font-semibold text-white transition-all cursor-pointer"
               >
-                <span>←</span>
-                <span>Back</span>
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back to MIS</span>
               </button>
 
               <button
+                type="button"
                 onClick={fetchTasks}
-                className="
-                  inline-flex items-center justify-center gap-2
-                  rounded-xl px-4 py-2.5
-                  text-sm font-semibold text-white
-                  transition-all duration-200
-                  hover:-translate-y-0.5
-                  shadow-md
-                "
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  background: C.card,
-                  border: `1px solid ${C.border2}`,
-                  borderRadius: 10,
-                  color: C.slate,
-                  cursor: "pointer",
-                }}
+                disabled={loading}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 disabled:opacity-60 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-all cursor-pointer"
               >
-                <span>↻</span>
-                <span>Refresh</span>
+                <RefreshCcw
+                  className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`}
+                />
+                <span>{loading ? "Refreshing..." : "Refresh"}</span>
               </button>
             </div>
           </div>
@@ -1013,13 +943,8 @@ const UserTaskHistory = () => {
 
         {/* ── Stats strip ───────────────────────────────────────────────── */}
         <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(5,1fr)",
-            gap: 12,
-            marginBottom: 20,
-            animation: "fadeUp 0.35s ease",
-          }}
+          style={{ animation: "fadeUp 0.3s ease" }}
+          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"
         >
           {[
             {
@@ -1029,6 +954,7 @@ const UserTaskHistory = () => {
               bg: C.accentL,
               border: C.accentB,
               filter: "All",
+              Icon: ListChecks,
             },
             {
               label: "Completed",
@@ -1037,6 +963,7 @@ const UserTaskHistory = () => {
               bg: C.greenL,
               border: C.greenB,
               filter: "Completed",
+              Icon: CheckCircle2,
             },
             {
               label: "Pending",
@@ -1045,14 +972,16 @@ const UserTaskHistory = () => {
               bg: C.amberL,
               border: C.amberB,
               filter: "Pending",
+              Icon: Clock,
             },
             {
               label: "Upcoming",
               val: stats.upcoming,
-              color: "#7C3AED",
+              color: C.purple,
               bg: C.purpleL,
               border: "#DDD6FE",
               filter: "Upcoming",
+              Icon: Calendar,
             },
             {
               label: "Overdue",
@@ -1061,130 +990,95 @@ const UserTaskHistory = () => {
               bg: C.redL,
               border: C.redB,
               filter: "Overdue",
+              Icon: AlertCircle,
             },
-          ].map(({ label, val, color, bg, border, filter }) => (
-            <div
-              key={label}
-              onClick={() => {
-                setStatusFilter(statusFilter === filter ? "All" : filter);
-                setPage(1);
-              }}
-              style={{
-                background: statusFilter === filter ? bg : C.card,
-                border: `1px solid ${statusFilter === filter ? border : C.border}`,
-                borderRadius: 14,
-                padding: "14px 16px",
-                cursor: "pointer",
-                boxShadow:
-                  statusFilter === filter
-                    ? `0 4px 16px ${color}20`
-                    : "0 1px 4px rgba(0,0,0,0.05)",
-                transition: "all 0.15s",
-              }}
-            >
+          ].map(({ label, val, color, bg, border, filter, Icon }) => {
+            const isActive = statusFilter === filter;
+            return (
               <div
-                style={{ fontSize: 24, fontWeight: 800, color, lineHeight: 1 }}
-              >
-                {val}
-              </div>
-              <div
-                style={{
-                  fontSize: 11,
-                  color: C.slate,
-                  marginTop: 4,
-                  fontWeight: 500,
+                key={label}
+                onClick={() => {
+                  setStatusFilter(isActive ? "All" : filter);
+                  setPage(1);
                 }}
+                style={{
+                  background: isActive ? bg : C.card,
+                  border: `1px solid ${isActive ? border : C.border}`,
+                  boxShadow: isActive
+                    ? `0 4px 16px ${color}18`
+                    : "0 1px 3px rgba(15,23,42,0.04)",
+                }}
+                className="rounded-xl p-4 cursor-pointer transition-all hover:-translate-y-0.5"
               >
-                {label}
-              </div>
-              {label === "Total" && (
-                <div style={{ marginTop: 8 }}>
-                  <div
-                    style={{
-                      height: 4,
-                      background: C.border,
-                      borderRadius: 2,
-                      overflow: "hidden",
-                    }}
-                  >
-                    <div
-                      style={{
-                        height: "100%",
-                        width: `${stats.pct}%`,
-                        background: C.green,
-                        borderRadius: 2,
-                        transition: "width 0.6s ease",
-                      }}
-                    />
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="text-[11.5px] font-semibold text-slate-500">
+                      {label}
+                    </div>
+                    {loading ? (
+                      <div className="mt-1.5 h-7 w-12 rounded-md bg-slate-200/80 animate-pulse" />
+                    ) : (
+                      <div
+                        className="uth-display text-2xl font-extrabold mt-0.5 leading-tight"
+                        style={{ color }}
+                      >
+                        {val}
+                      </div>
+                    )}
                   </div>
-                  <div style={{ fontSize: 10, color: C.slate2, marginTop: 3 }}>
-                    {stats.pct}% complete
+                  <div
+                    style={{ background: bg, color }}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg shrink-0"
+                  >
+                    <Icon className="w-4 h-4" />
                   </div>
                 </div>
-              )}
-            </div>
-          ))}
+
+                {label === "Total" && (
+                  <div className="mt-2.5">
+                    <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div
+                        style={{
+                          width: loading ? "0%" : `${stats.pct}%`,
+                          background: C.green,
+                        }}
+                        className="h-full rounded-full transition-all duration-500"
+                      />
+                    </div>
+                    <div className="text-[10.5px] text-slate-400 mt-1 font-medium">
+                      {loading ? "Calculating..." : `${stats.pct}% complete`}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
 
         {/* ── Filters + search ──────────────────────────────────────────── */}
         <div
-          style={{
-            background: C.card,
-            border: `1px solid ${C.border}`,
-            borderRadius: 14,
-            padding: "14px 18px",
-            marginBottom: 16,
-            display: "flex",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 12,
-            animation: "fadeUp 0.4s ease",
-          }}
+          style={{ animation: "fadeUp 0.35s ease" }}
+          className="bg-white border border-slate-200/90 rounded-xl p-3.5 shadow-2xs flex items-center flex-wrap gap-2.5"
         >
           {/* Search */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              background: C.surf,
-              border: `1px solid ${C.border2}`,
-              borderRadius: 10,
-              padding: "7px 12px",
-              flex: 1,
-              minWidth: 200,
-            }}
-          >
-            <span style={{ color: C.slate2, fontSize: 14 }}>⌕</span>
+          <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 h-9 flex-1 min-w-[220px] focus-within:border-blue-400 focus-within:bg-white transition-colors">
+            <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             <input
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search by title, ID, department…"
-              style={{
-                border: "none",
-                outline: "none",
-                background: "transparent",
-                fontSize: 13,
-                color: C.text,
-                flex: 1,
-                fontFamily: "inherit",
-              }}
+              placeholder="Search by title, ID, description, department…"
+              className="border-none outline-none bg-transparent text-xs text-slate-800 flex-1 placeholder:text-slate-400"
             />
             {search && (
               <button
+                type="button"
                 onClick={() => setSearch("")}
-                style={{
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  color: C.slate2,
-                  fontSize: 14,
-                }}
+                className="text-slate-400 hover:text-slate-600 cursor-pointer"
               >
-                ✕
+                <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
@@ -1196,31 +1090,13 @@ const UserTaskHistory = () => {
               setStatusFilter(value);
               setPage(1);
             }}
-            size="middle"
-            style={{
-              width: 170,
-            }}
+            style={{ width: 155, height: 36 }}
             options={[
-              {
-                label: "All Status",
-                value: "All",
-              },
-              {
-                label: "Completed",
-                value: "Completed",
-              },
-              {
-                label: "Pending",
-                value: "Pending",
-              },
-              {
-                label: "Upcoming",
-                value: "Upcoming",
-              },
-              {
-                label: "Overdue",
-                value: "Overdue",
-              },
+              { label: "All Status", value: "All" },
+              { label: "Completed", value: "Completed" },
+              { label: "Pending", value: "Pending" },
+              { label: "Upcoming", value: "Upcoming" },
+              { label: "Overdue", value: "Overdue" },
             ]}
           />
 
@@ -1231,23 +1107,11 @@ const UserTaskHistory = () => {
               setTypeFilter(value);
               setPage(1);
             }}
-            size="middle"
-            style={{
-              width: 170,
-            }}
+            style={{ width: 155, height: 36 }}
             options={[
-              {
-                label: "All Types",
-                value: "All",
-              },
-              {
-                label: "Delegation",
-                value: "Delegation",
-              },
-              {
-                label: "Recurring",
-                value: "Recurring",
-              },
+              { label: "All Types", value: "All" },
+              { label: "Delegation", value: "Delegation" },
+              { label: "Recurring", value: "Recurring" },
             ]}
           />
 
@@ -1256,52 +1120,45 @@ const UserTaskHistory = () => {
             value={`${sortBy}:${sortDir}`}
             onChange={(value) => {
               const [col, dir] = value.split(":");
-
               setSortBy(col);
               setSortDir(dir);
               setPage(1);
             }}
-            size="middle"
-            style={{
-              width: 180,
-            }}
+            style={{ width: 165, height: 36 }}
             options={[
-              {
-                label: "Due Date ↓",
-                value: "dueDate:desc",
-              },
-              {
-                label: "Due Date ↑",
-                value: "dueDate:asc",
-              },
-              {
-                label: "Created ↓",
-                value: "createdAt:desc",
-              },
-              {
-                label: "Created ↑",
-                value: "createdAt:asc",
-              },
-              {
-                label: "Title A–Z",
-                value: "title:asc",
-              },
-              {
-                label: "Title Z–A",
-                value: "title:desc",
-              },
+              { label: "Due Date ↓", value: "dueDate:desc" },
+              { label: "Due Date ↑", value: "dueDate:asc" },
+              { label: "Created ↓", value: "createdAt:desc" },
+              { label: "Created ↑", value: "createdAt:asc" },
+              { label: "Title A–Z", value: "title:asc" },
+              { label: "Title Z–A", value: "title:desc" },
             ]}
           />
 
-          <div style={{ fontSize: 12, color: C.slate2, marginLeft: "auto" }}>
-            {filtered.length} task{filtered.length !== 1 ? "s" : ""}
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={resetAllFilters}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 px-2.5 h-9 text-xs font-semibold text-slate-600 cursor-pointer"
+            >
+              <X className="w-3 h-3" />
+              Clear
+            </button>
+          )}
+
+          <div className="text-xs font-medium text-slate-500 ml-auto px-1">
+            {loading
+              ? "Loading..."
+              : `${filtered.length} task${filtered.length !== 1 ? "s" : ""}`}
           </div>
         </div>
 
         {/* ── Table ─────────────────────────────────────────────────────── */}
-        <div style={{ animation: "fadeUp 0.45s ease" }}>
+        <div style={{ animation: "fadeUp 0.4s ease" }}>
           <Table
             storageKey="user-tasks-overview-table"
+            isLoading={loading}
+            loadingText="Loading user task history..."
             emptyMessage="No tasks found — Try adjusting your filters"
             defaultRows={10}
             fixedHeight={true}
@@ -1320,32 +1177,32 @@ const UserTaskHistory = () => {
                   Task ID
                 </TableHead>
 
-                <TableHead columnLabel="Title" className="min-w-[240px]">
+                <TableHead columnLabel="Title" className="min-w-[260px]">
                   <span
                     onClick={() => toggleSort("title")}
-                    className="inline-flex items-center gap-1 cursor-pointer select-none"
+                    className="inline-flex items-center cursor-pointer select-none"
                   >
                     Title <SortIcon col="title" />
                   </span>
                 </TableHead>
 
-                <TableHead columnLabel="Department" className="min-w-[130px]">
+                <TableHead columnLabel="Department" className="min-w-[140px]">
                   Department
                 </TableHead>
 
                 <TableHead columnLabel="Created" className="min-w-[120px]">
                   <span
                     onClick={() => toggleSort("createdAt")}
-                    className="inline-flex items-center gap-1 cursor-pointer select-none"
+                    className="inline-flex items-center cursor-pointer select-none"
                   >
                     Created <SortIcon col="createdAt" />
                   </span>
                 </TableHead>
 
-                <TableHead columnLabel="Due" className="min-w-[120px]">
+                <TableHead columnLabel="Due" className="min-w-[130px]">
                   <span
                     onClick={() => toggleSort("dueDate")}
-                    className="inline-flex items-center gap-1 cursor-pointer select-none"
+                    className="inline-flex items-center cursor-pointer select-none"
                   >
                     Due <SortIcon col="dueDate" />
                   </span>
@@ -1354,20 +1211,20 @@ const UserTaskHistory = () => {
                 <TableHead
                   pin="right"
                   columnLabel="Status"
-                  className="min-w-[110px]"
+                  className="min-w-[115px]"
                 >
                   Status
                 </TableHead>
 
-                <TableHead columnLabel="Checklist" className="min-w-[100px]">
+                <TableHead columnLabel="Checklist" className="min-w-[115px]">
                   Checklist
                 </TableHead>
 
                 <TableHead
                   pin="right"
                   columnLabel="Details"
-                  className="w-[50px] text-right"
-                ></TableHead>
+                  className="w-[46px] text-right"
+                />
               </TableRow>
             </TableHeader>
 
@@ -1380,15 +1237,13 @@ const UserTaskHistory = () => {
                   <TableRow
                     key={task._id}
                     onClick={() => setSelected(task)}
+                    className="cursor-pointer"
                     style={{
-                      cursor: "pointer",
                       background: task.isReopen ? "#FFFBEB" : undefined,
                     }}
                   >
                     {/* Row num */}
-                    <TableCell
-                      style={{ fontSize: 11, color: C.slate2, fontWeight: 500 }}
-                    >
+                    <TableCell className="text-[11px] text-slate-400 font-medium">
                       {rowNum}
                     </TableCell>
 
@@ -1413,94 +1268,51 @@ const UserTaskHistory = () => {
 
                     {/* Title + description */}
                     <TableCell>
-                      <div className="max-w-[280px]">
-                        <div
-                          style={{
-                            fontSize: 13,
-                            fontWeight: 600,
-                            color: C.text,
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 6,
-                          }}
-                        >
+                      <div className="max-w-[290px]">
+                        <div className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-900">
                           <span className="truncate">{task.title}</span>
                           {task.isReopen && (
-                            <span
-                              style={{
-                                fontSize: 10,
-                                background: C.amberL,
-                                color: C.amber,
-                                border: `1px solid ${C.amberB}`,
-                                borderRadius: 4,
-                                padding: "1px 5px",
-                                flexShrink: 0,
-                                fontWeight: 700,
-                              }}
-                            >
+                            <span className="inline-flex items-center gap-0.5 text-[10px] bg-amber-50 text-amber-700 border border-amber-200 rounded px-1.5 py-0.5 shrink-0 font-bold">
+                              <RotateCcw className="w-2.5 h-2.5" />
                               Reopened
                             </span>
                           )}
                           {task.isDependent && (
-                            <span
-                              style={{
-                                fontSize: 10,
-                                background: C.purpleL,
-                                color: C.purple,
-                                border: "1px solid #DDD6FE",
-                                borderRadius: 4,
-                                padding: "1px 5px",
-                                flexShrink: 0,
-                                fontWeight: 700,
-                              }}
-                            >
+                            <span className="inline-flex items-center gap-0.5 text-[10px] bg-purple-50 text-purple-700 border border-purple-200 rounded px-1.5 py-0.5 shrink-0 font-bold">
+                              <GitBranch className="w-2.5 h-2.5" />
                               Dep.
                             </span>
                           )}
                         </div>
-                        <div
-                          style={{
-                            fontSize: 11,
-                            color: C.slate2,
-                            marginTop: 2,
-                          }}
-                          className="truncate"
-                        >
-                          {task.description}
+                        <div className="text-[11px] text-slate-400 mt-0.5 truncate">
+                          {task.description || "—"}
                         </div>
                       </div>
                     </TableCell>
 
                     {/* Department */}
                     <TableCell>
-                      <span
-                        style={{
-                          fontSize: 11,
-                          color: C.slate,
-                          fontWeight: 500,
-                        }}
-                      >
+                      <span className="text-[11.5px] text-slate-600 font-medium">
                         {task.departmentOfAssignToUser?.name || "—"}
                       </span>
                     </TableCell>
 
                     {/* Created */}
-                    <TableCell style={{ fontSize: 11, color: C.slate2 }}>
+                    <TableCell className="text-[11.5px] text-slate-500">
                       {fmt(task.createdAt)}
                     </TableCell>
 
                     {/* Due */}
                     <TableCell>
                       <div
+                        className="text-[11.5px] font-semibold"
                         style={{
-                          fontSize: 11,
                           color:
                             task.status !== "Completed" &&
                             task.dueDate &&
                             new Date(task.dueDate) < new Date()
                               ? C.red
                               : C.text2,
-                          fontWeight: 500,
                         }}
                       >
                         {fmt(task.dueDate)}
@@ -1527,14 +1339,7 @@ const UserTaskHistory = () => {
 
                     {/* Arrow */}
                     <TableCell className="text-right">
-                      <span
-                        style={{
-                          color: C.slate2,
-                          fontSize: 16,
-                        }}
-                      >
-                        ›
-                      </span>
+                      <ChevronRight className="w-4 h-4 text-slate-400 inline-block" />
                     </TableCell>
                   </TableRow>
                 );

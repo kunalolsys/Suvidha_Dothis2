@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
+import Cookies from "js-cookie";
 
 import * as XLSX from "xlsx";
 import {
@@ -111,6 +112,14 @@ const Users = () => {
     setPage(1);
   };
 
+  // 1. Fetch dropdown lists once on mount (prevents Department/Role dropdowns from disappearing on filter changes)
+  useEffect(() => {
+    dispatch(fetchDepartments());
+    dispatch(fetchRoles());
+    dispatch(fetchWorkShifts());
+  }, [dispatch]);
+
+  // 2. Fetch users when filters/page change
   useEffect(() => {
     dispatch(
       fetchUsers({
@@ -125,9 +134,6 @@ const Users = () => {
         sortOrder,
       }),
     );
-    dispatch(fetchDepartments());
-    dispatch(fetchRoles());
-    dispatch(fetchWorkShifts());
   }, [
     dispatch,
     page,
@@ -149,12 +155,19 @@ const Users = () => {
 
   const isRefreshing = userStatus === "loading" && users && users.length > 0;
 
+  // Inside Users component:
   const { permissions, isSuper } = useSelector((state) => state.permissions);
   const { currentUser } = useSelector((state) => state.users);
+
+  const cookieRole = String(Cookies.get("role") || "").toLowerCase();
+  const reduxRole = String(currentUser?.role?.name || "").toLowerCase();
+
   const isAdmin =
     Boolean(isSuper) ||
-    String(currentUser?.role?.name || "").toLowerCase() === "admin" ||
-    String(currentUser?.role?.name || "").toLowerCase() === "super";
+    cookieRole === "admin" ||
+    cookieRole === "super" ||
+    reduxRole === "admin" ||
+    reduxRole === "super";
 
   const { canCreate, canRead, canUpdate, canDelete } = getSubmodulePermissions(
     permissions,
@@ -695,7 +708,7 @@ const Users = () => {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-8 w-8 text-muted-foreground"
+                                className="h-8 w-8 text-muted-foreground cursor-pointer"
                               >
                                 <FilePenLine className="h-4 w-4" />
                               </Button>

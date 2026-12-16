@@ -12,6 +12,7 @@ import {
   Eye,
   Download,
   Upload,
+  Copy,
 } from "lucide-react";
 import * as XLSX from "xlsx";
 
@@ -78,9 +79,10 @@ const FmsTemplates = () => {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const currentUser = useSelector((state) => state.users.currentUser);
-  const role = currentUser?.role?.name;
+  const role = currentUser?.role?.displayName || currentUser?.role?.name;
   const { permissions, isSuper } = useSelector((state) => state.permissions);
   const [loadingTemplates, setLoadingTemplates] = useState(false);
+  const [duplicatingId, setDuplicatingId] = useState(null);
 
   // Destructure clean capability flags
   const { canCreate, canRead, canUpdate, canDelete } = getSubmodulePermissions(
@@ -103,28 +105,17 @@ const FmsTemplates = () => {
         templateName: "Marketing Campaign 2025",
         description: "Annual marketing template for Q1-Q4",
         fmsDuration: "Timeless",
-        // manager: "Manager Name",
-        // srManager: "Sr. Manager Name",
         endDate: "",
       },
       {
         templateName: "Q1 Sales Drive",
         description: "Sales push for January-March",
         fmsDuration: "Fixed Period",
-        // manager: "Manager Name",
-        // srManager: "",
         endDate: "2025-03-31",
       },
     ];
 
-    const headers = [
-      "templateName",
-      "description",
-      "fmsDuration",
-      // "manager",
-      // "srManager",
-      "endDate",
-    ];
+    const headers = ["templateName", "description", "fmsDuration", "endDate"];
 
     const csvRows = [];
     csvRows.push(headers.join(","));
@@ -229,8 +220,6 @@ const FmsTemplates = () => {
           templateName: row.templateName || "",
           description: row.description || "",
           fmsDuration: row.fmsDuration || "",
-          // manager: row.manager || "",
-          // srManager: row.srManager || "",
           endDate: row.endDate || "",
         }));
 
@@ -263,7 +252,7 @@ const FmsTemplates = () => {
       const res = await api.post("/fms/templates-import", {
         templates: parsedTemplates,
       });
-      const { created = [], errors = [], message } = res.data;
+      const { created = [], errors = [] } = res.data;
       const updatedRows = parsedTemplates.map((row) => {
         const match = errors.find((e) => e.templateName === row.templateName);
 
@@ -320,6 +309,24 @@ const FmsTemplates = () => {
   useEffect(() => {
     getTemplates();
   }, [page, limit, role]);
+
+  const handleDuplicateTemplate = async (templateId) => {
+    try {
+      setDuplicatingId(templateId);
+      const res = await api.post(`/fms/templates/${templateId}/duplicate`);
+      if (res.data?.success) {
+        toast.success(res.data.message || "Template duplicated successfully!");
+        getTemplates();
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error(
+        err?.response?.data?.message || "Failed to duplicate template",
+      );
+    } finally {
+      setDuplicatingId(null);
+    }
+  };
 
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [tasks, setTasks] = useState([]);
@@ -511,7 +518,9 @@ const FmsTemplates = () => {
                 <TableHead>Created By</TableHead>
                 <TableHead>Linked With Form</TableHead>
                 <TableHead>Launched</TableHead>
-                {(canUpdate || canDelete) && <TableHead>Actions</TableHead>}
+                {(canCreate || canUpdate || canDelete) && (
+                  <TableHead>Actions</TableHead>
+                )}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -582,28 +591,55 @@ const FmsTemplates = () => {
                       </div>
                     </TableCell>
 
-                    {(canUpdate || canDelete) && (
+                    {(canCreate || canUpdate || canDelete) && (
                       <TableCell className="p-3">
-                        <div className="flex gap-2">
-                          <div className="flex items-center gap-2">
-                            <Link
-                              to={`/fms-engine/view-template/${template._id}`}
-                              className="h-8 w-8 bg-green-100 text-green-600 rounded-md flex items-center justify-center hover:bg-green-200 transition-colors duration-200"
-                              title="View Template"
-                            >
-                              <Eye className="h-4 w-4" />
-                            </Link>
+                        <div className="flex items-center gap-2">
+                          <Link
+                            to={`/fms-engine/view-template/${template._id}`}
+                            className="h-8 w-8 bg-green-100 text-green-600 rounded-md flex items-center justify-center hover:bg-green-200 transition-colors duration-200"
+                            title="View Template"
+                          >
+                            <Eye className="h-4 w-4" />
+                          </Link>
 
-                            {canUpdate && role === "Admin" && (
-                              <Link
-                                to={`/fms-engine/edit-template/${template._id}`}
-                                className="h-8 w-8 bg-blue-100 text-blue-600 rounded-md flex items-center justify-center hover:bg-blue-200 transition-colors duration-200"
-                                title="Edit Template"
+                          {canCreate && (
+                            <Popconfirm
+                              title="Duplicate Template"
+                              description={`Are you sure you want to duplicate "${template.templateName}" along with all its tasks?`}
+                              onConfirm={() =>
+                                handleDuplicateTemplate(template._id)
+                              }
+                              okText="Yes, Duplicate"
+                              cancelText="Cancel"
+                            >
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                disabled={duplicatingId === template._id}
+                                title="Duplicate Template"
+                                className="h-8 w-8 bg-amber-100 text-amber-700 rounded-md hover:bg-amber-200 transition-colors duration-200 cursor-pointer"
                               >
-                                <Edit className="h-4 w-4" />
-                              </Link>
-                            )}
-                          </div>
+                                <Copy
+                                  className={cn(
+                                    "h-4 w-4",
+                                    duplicatingId === template._id &&
+                                      "animate-pulse",
+                                  )}
+                                />
+                              </Button>
+                            </Popconfirm>
+                          )}
+
+                          {canUpdate && role === "Admin" && (
+                            <Link
+                              to={`/fms-engine/edit-template/${template._id}`}
+                              className="h-8 w-8 bg-blue-100 text-blue-600 rounded-md flex items-center justify-center hover:bg-blue-200 transition-colors duration-200"
+                              title="Edit Template"
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Link>
+                          )}
 
                           {canDelete &&
                             (role === "Sr. Manager" || role === "Admin") && (

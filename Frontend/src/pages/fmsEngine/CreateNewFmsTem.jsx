@@ -10,6 +10,7 @@ import {
   FilePlus,
   Check,
   Pencil,
+  Zap,
 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
@@ -665,39 +666,59 @@ const CreateNewFmsTem = () => {
 
   return (
     <Card className="m-6 shadow-lg">
-      <CardHeader className="border-b">
-        <div className="flex justify-between items-center">
-          <div className="flex flex-col">
-            <CardTitle className="text-lg font-semibold">
-              {templateCreated
-                ? isAlreadyLaunched
-                  ? "View"
-                  : "Edit"
-                : "Create New"}{" "}
-              FMS Template
-            </CardTitle>
+      <CardHeader className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-6 py-5 border-b border-white/10">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          {/* Left: Icon Badge + Dynamic Title & ID */}
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 border border-white/15">
+              <Zap className="h-5 w-5 text-indigo-300" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <CardTitle className="text-lg sm:text-xl font-bold tracking-tight text-white">
+                  {templateCreated
+                    ? isAlreadyLaunched
+                      ? "View"
+                      : "Edit"
+                    : "Create New"}{" "}
+                  FMS Template
+                </CardTitle>
 
-            {templateCreated && (
-              <span className="text-xs text-muted-foreground">
-                ID: {templateFMSId}
-              </span>
-            )}
+                {templateCreated && (
+                  <span className="inline-flex items-center rounded-full bg-white/10 border border-white/25 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-white">
+                    ID: {templateFMSId}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-300 mt-0.5">
+                {templateCreated
+                  ? isAlreadyLaunched
+                    ? "Review live workflow structure, step assignments, and TAT rules"
+                    : "Modify workflow steps, assignees, and schedule configuration"
+                  : "Design a multi-step FMS workflow template and assign task owners"}
+              </p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            {templateCreated && (
-              <Badge
-                variant="outline"
-                className={`capitalize px-2 py-1 text-xs font-medium ${
+          {/* Right: High-Contrast Status Pill */}
+          {templateCreated && (
+            <div className="flex items-center gap-2 self-start sm:self-auto">
+              <span
+                className={`capitalize inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-bold tracking-wide shadow-sm ${
                   status
-                    ? "bg-green-50 text-green-600 border-green-200"
-                    : "bg-yellow-50 text-yellow-600 border-yellow-200"
+                    ? "bg-emerald-500 text-white ring-2 ring-emerald-400/40"
+                    : "bg-amber-400 text-slate-950 ring-2 ring-amber-300/40"
                 }`}
               >
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    status ? "bg-white animate-pulse" : "bg-slate-900"
+                  }`}
+                />
                 {status ? "Launched" : "Draft"}
-              </Badge>
-            )}
-          </div>
+              </span>
+            </div>
+          )}
         </div>
       </CardHeader>
 

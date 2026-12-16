@@ -197,7 +197,8 @@ const DashboardTaskActions = ({
   const canReassign =
     canUpdate &&
     currentUser &&
-    (currentUser.role?.name === "Admin" ||
+    (currentUser.role?.displayName === "Admin" ||
+      currentUser.role?.name === "Admin" ||
       currentUser.role === "Admin" ||
       currentUser._id === (task.createdBy?._id || task.createdBy));
 
