@@ -5,7 +5,7 @@ import Cookies from "js-cookie";
 import { useNavigate, Link } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { setCurrentUser } from "../redux/slices/user/userSlice";
-import { setPermissions } from "../redux/slices/permissions/permissionSlice"; // Redux Permission Action
+import { setPermissions } from "../redux/slices/permissions/permissionSlice";
 import { loginUser } from "../lib/authAPI";
 
 const Login = () => {
@@ -32,7 +32,6 @@ const Login = () => {
     try {
       const res = await loginUser(formData);
       setIsLoading(false);
-      // --- INSIDE Login.jsx handleSubmit ---
       if (res?.data?.success) {
         toast.success(res.data.message || "Login successful");
 
@@ -104,28 +103,55 @@ const Login = () => {
   return (
     <div
       style={{ fontFamily: "'Inter', system-ui, -apple-system, sans-serif" }}
-      className="relative min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-6 antialiased overflow-hidden"
+      className="relative min-h-screen bg-[#f4f7fc] flex items-center justify-center p-4 sm:p-6 antialiased overflow-hidden selection:bg-indigo-500 selection:text-white"
     >
       <style>{`
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
-    .font-display { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; }
-  `}</style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+        .font-display { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; }
+        @keyframes floatSlow {
+          0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+          50% { transform: translate3d(18px, -20px, 0) scale(1.05); }
+        }
+        @keyframes floatReverse {
+          0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+          50% { transform: translate3d(-18px, 16px, 0) scale(1.04); }
+        }
+        .orb-slow { animation: floatSlow 14s ease-in-out infinite; }
+        .orb-reverse { animation: floatReverse 18s ease-in-out infinite; }
+      `}</style>
 
-      {/* Subtle Architectural Dot Pattern + Ambient Glow */}
+      {/* ── LAYER 1: SOFT DAYLIGHT MESH GRADIENT ─────────────────────── */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:20px_20px] opacity-45"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-32 left-1/4 h-96 w-96 rounded-full bg-indigo-200/40 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-32 right-1/4 h-96 w-96 rounded-full bg-blue-200/40 blur-3xl"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_12%_15%,rgba(199,210,254,0.65),transparent_45%),radial-gradient(circle_at_88%_85%,rgba(186,230,253,0.7),transparent_48%),radial-gradient(circle_at_80%_12%,rgba(221,214,254,0.55),transparent_40%),linear-gradient(180deg,#f8faff_0%,#eef3fb_55%,#f5f7fc_100%)]"
       />
 
-      <div className="relative z-10 w-full max-w-[960px] grid grid-cols-1 lg:grid-cols-12 bg-white rounded-[28px] border border-slate-200/90 shadow-[0_28px_70px_-18px_rgba(15,23,42,0.16)] overflow-hidden">
+      {/* ── LAYER 2: SUBTLE MASKED ARCHITECTURAL GRID ────────────────── */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(99,102,241,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(99,102,241,0.06)_1px,transparent_1px)] bg-[size:36px_36px] [mask-image:radial-gradient(ellipse_80%_70%_at_50%_50%,#000_50%,transparent_100%)]"
+      />
+
+      {/* ── LAYER 3: PASTEL FLOATING ORBS & LIGHT ORBITAL RINGS ──────── */}
+      <div
+        aria-hidden="true"
+        className="orb-slow pointer-events-none absolute -top-28 -left-24 h-[420px] w-[420px] rounded-full bg-indigo-300/35 blur-[95px]"
+      />
+      <div
+        aria-hidden="true"
+        className="orb-reverse pointer-events-none absolute -bottom-32 -right-24 h-[460px] w-[460px] rounded-full bg-sky-300/35 blur-[105px]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[740px] w-[740px] rounded-full border border-indigo-300/30"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[1020px] w-[1020px] rounded-full border border-blue-300/20"
+      />
+
+      {/* ── MAIN SPLIT LOGIN CARD ────────────────────────────────────── */}
+      <div className="relative z-10 w-full max-w-[960px] grid grid-cols-1 lg:grid-cols-12 bg-white rounded-[28px] border border-slate-200/90 shadow-[0_28px_70px_-18px_rgba(30,41,59,0.14),0_0_0_1px_rgba(255,255,255,0.8)] overflow-hidden">
         {/* ── LEFT PANEL: BRAND + LIVE WORKSPACE PREVIEW ─────────────── */}
         <div className="hidden lg:flex lg:col-span-5 relative flex-col justify-between bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 p-8 text-white overflow-hidden">
           {/* Subtle Grid & Luminous Orbs */}
