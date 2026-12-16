@@ -304,8 +304,12 @@ const TaskProgress = ({ completed, total }) => {
 };
 
 // Stats Cards Component
-const StatsCards = ({ allTaskCounts, selectedStat, onStatClick }) => {
-  // if (!allTaskCounts) return null;
+const StatsCards = ({
+  allTaskCounts,
+  selectedStat,
+  onStatClick,
+  isLoading,
+}) => {
   const getCardClass = (type, color) => `
     cursor-pointer transition-all duration-200 transform hover:scale-105
     ${selectedStat === type ? `ring-2 ring-${color}-500 shadow-lg scale-105` : ""}
@@ -323,9 +327,13 @@ const StatsCards = ({ allTaskCounts, selectedStat, onStatClick }) => {
               <p className="text-sm font-medium text-blue-600">
                 Total Assigned
               </p>
-              <p className="text-2xl font-bold text-blue-700">
-                {allTaskCounts?.total || 0}
-              </p>
+              {isLoading ? (
+                <div className="mt-1.5 h-7 w-14 rounded-md bg-blue-200/80 animate-pulse" />
+              ) : (
+                <p className="text-2xl font-bold text-blue-700">
+                  {allTaskCounts?.total || 0}
+                </p>
+              )}
             </div>
             <div className="p-2 bg-blue-100 rounded-lg">
               <FileText className="h-6 w-6 text-blue-600" />
@@ -341,9 +349,13 @@ const StatsCards = ({ allTaskCounts, selectedStat, onStatClick }) => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-yellow-700">Pending</p>
-              <p className="text-2xl font-bold text-yellow-800">
-                {allTaskCounts?.counts?.Pending || 0}
-              </p>
+              {isLoading ? (
+                <div className="mt-1.5 h-7 w-14 rounded-md bg-yellow-200/90 animate-pulse" />
+              ) : (
+                <p className="text-2xl font-bold text-yellow-800">
+                  {allTaskCounts?.counts?.Pending || 0}
+                </p>
+              )}
             </div>
 
             <div className="p-2 bg-yellow-200 rounded-lg">
@@ -360,9 +372,13 @@ const StatsCards = ({ allTaskCounts, selectedStat, onStatClick }) => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-red-600">Overdue</p>
-              <p className="text-2xl font-bold text-red-700">
-                {allTaskCounts?.counts?.Overdue || 0}
-              </p>
+              {isLoading ? (
+                <div className="mt-1.5 h-7 w-14 rounded-md bg-red-200/80 animate-pulse" />
+              ) : (
+                <p className="text-2xl font-bold text-red-700">
+                  {allTaskCounts?.counts?.Overdue || 0}
+                </p>
+              )}
             </div>
             <div className="p-2 bg-red-100 rounded-lg">
               <AlertCircle className="h-6 w-6 text-red-600" />
@@ -378,9 +394,13 @@ const StatsCards = ({ allTaskCounts, selectedStat, onStatClick }) => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-green-600">Completed</p>
-              <p className="text-2xl font-bold text-green-700">
-                {allTaskCounts?.counts?.Completed || 0}
-              </p>
+              {isLoading ? (
+                <div className="mt-1.5 h-7 w-14 rounded-md bg-green-200/80 animate-pulse" />
+              ) : (
+                <p className="text-2xl font-bold text-green-700">
+                  {allTaskCounts?.counts?.Completed || 0}
+                </p>
+              )}
             </div>
             <div className="p-2 bg-green-100 rounded-lg">
               <CheckCircle2 className="h-6 w-6 text-green-600" />
@@ -679,6 +699,7 @@ const ManagerView = () => {
   const [templates, setTemplates] = useState([]);
   const [selectedTemplate, setSelectedTemplate] = useState("all");
   const [loading, setLoading] = useState(false);
+  const [statsLoading, setStatsLoading] = useState(true);
 
   // Server-side Sorting State
   const [sortConfig, setSortConfig] = useState({ key: null, direction: "asc" });
@@ -827,27 +848,27 @@ const ManagerView = () => {
   }, [socket]);
 
   const getViewDetails = () => {
-    const roleName = currentUser?.role?.name;
+    const roleName = currentUser.role?.name;
     switch (roleName) {
-      case "manager":
+      case "Manager":
         return {
           title: "Manager View",
           description:
             "Monitor team task progress, pending approvals, and daily workflow deadlines",
         };
-      case "sr._manager":
+      case "Sr. Manager":
         return {
           title: "Sr. Manager View",
           description:
             "Oversee department-wide tasks, escalations, and team performance across managers",
         };
-      case "owner":
+      case "Owner":
         return {
           title: "Owner View",
           description:
             "Track organization-wide operations, task completion trends, and critical bottlenecks",
         };
-      case "admin":
+      case "Admin":
         return {
           title: "Admin View",
           description:
@@ -872,6 +893,8 @@ const ManagerView = () => {
   const [allTaskCounts, setAllTaskCounts] = useState(null);
 
   const fetchTasksForDashboard = async () => {
+    if (!currentUser?._id) return;
+    setStatsLoading(true);
     try {
       const res = await dispatch(
         fetchTasksWithStats({
@@ -882,6 +905,8 @@ const ManagerView = () => {
       setAllTaskCounts(res);
     } catch (error) {
       console.log(error);
+    } finally {
+      setStatsLoading(false);
     }
   };
 
@@ -1551,7 +1576,7 @@ const ManagerView = () => {
           <CommonTableHeaders />
           <TableBody>
             {isTableLoading ? (
-              Array.from({ length: Math.min(localItemsPerPage, 2) }).map(
+              Array.from({ length: Math.min(localItemsPerPage, 6) }).map(
                 (_, rowIndex) => (
                   <TableRow key={`skeleton-row-${rowIndex}`}>
                     {Array.from({ length: totalColumns }).map(
@@ -1616,6 +1641,7 @@ const ManagerView = () => {
             allTaskCounts={allTaskCounts}
             selectedStat={selectedStatFilter}
             onStatClick={handleStatClick}
+            isLoading={statsLoading}
           />
 
           <Tabs value={activeTab} onValueChange={handleTabChange}>
