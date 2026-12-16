@@ -858,8 +858,13 @@ const TodayTasksTable = ({
 
   return (
     <div className="w-full overflow-x-auto border rounded-lg bg-white">
-      <Table className="min-w-[1850px] w-full">
-        <TableHeader className="bg-gray-50">
+      <Table
+        storageKey="my_tasks_table"
+        isLoading={isLoading}
+        emptyMessage="No tasks found for this filter"
+        className="min-w-[1850px] w-full"
+      >
+        <TableHeader>
           <TableRow>
             <TableHead className="w-[65px] min-w-[65px] whitespace-nowrap">
               Sr. No.
@@ -870,7 +875,7 @@ const TodayTasksTable = ({
 
             {/* Clickable Status Header with Server-Side Sort */}
             <TableHead
-              className="w-[125px] min-w-[125px] whitespace-nowrap cursor-pointer select-none hover:bg-gray-100 transition-colors"
+              className="w-[125px] min-w-[125px] whitespace-nowrap cursor-pointer select-none"
               onClick={() => onSort("status")}
             >
               <div className="flex items-center gap-1">
@@ -911,7 +916,7 @@ const TodayTasksTable = ({
 
             {/* Clickable Start Date with Server-Side Sort */}
             <TableHead
-              className="min-w-[170px] whitespace-nowrap cursor-pointer select-none hover:bg-gray-100 transition-colors"
+              className="min-w-[170px] whitespace-nowrap cursor-pointer select-none"
               onClick={() => onSort("startDate")}
             >
               <div className="flex items-center gap-1">
@@ -922,7 +927,7 @@ const TodayTasksTable = ({
 
             {/* Clickable Due Date with Server-Side Sort */}
             <TableHead
-              className="min-w-[170px] whitespace-nowrap cursor-pointer select-none hover:bg-gray-100 transition-colors"
+              className="min-w-[170px] whitespace-nowrap cursor-pointer select-none"
               onClick={() => onSort("dueDate")}
             >
               <div className="flex items-center gap-1">
@@ -933,7 +938,7 @@ const TodayTasksTable = ({
 
             {/* Clickable Completed At with Server-Side Sort */}
             <TableHead
-              className="min-w-[170px] whitespace-nowrap cursor-pointer select-none hover:bg-gray-100 transition-colors"
+              className="min-w-[170px] whitespace-nowrap cursor-pointer select-none"
               onClick={() => onSort("completedAt")}
             >
               <div className="flex items-center gap-1">
@@ -953,394 +958,355 @@ const TodayTasksTable = ({
         </TableHeader>
 
         <TableBody>
-          {isLoading ? (
-            Array.from({ length: Math.min(itemsPerPage, 2) }).map(
-              (_, rowIndex) => (
-                <TableRow key={`skeleton-row-${rowIndex}`}>
-                  {Array.from({ length: totalColumns }).map((__, colIndex) => (
-                    <TableCell
-                      key={`skeleton-cell-${rowIndex}-${colIndex}`}
-                      className="py-3"
-                    >
-                      <Skeleton.Input
-                        active
-                        size="small"
-                        style={{
-                          width:
-                            colIndex === 0 ? 32 : colIndex === 4 ? 160 : 90,
-                          height: 18,
-                        }}
+          {combinedTasks.map((task, index) => {
+            const assignedByUser = allUsers.find(
+              (u) => String(u._id) === String(task.assignedBy?._id),
+            );
+
+            const assignedToUser = allUsers.find(
+              (u) => String(u._id) === String(task.assignedTo?._id),
+            );
+
+            return (
+              <TableRow
+                key={task._id}
+                className={`
+            ${task.isOverdue ? "bg-red-50" : ""}
+            ${task.isReopen ? "bg-yellow-50 border-l-4 border-yellow-500" : ""}
+          `}
+              >
+                <TableCell className="whitespace-nowrap">
+                  {(currentPage - 1) * itemsPerPage + index + 1}
+                </TableCell>
+
+                <TableCell className="whitespace-nowrap font-medium">
+                  {task.TaskId || "-"}
+                </TableCell>
+
+                <TableCell className="whitespace-nowrap">
+                  {getStatusBadge(task.status)}
+                </TableCell>
+
+                {canUpdate && (
+                  <TableCell className="whitespace-nowrap">
+                    <div className="flex items-center">
+                      <TaskActions
+                        task={task}
+                        onChecklist={onChecklist}
+                        onToggleComplete={onToggleComplete}
+                        handleCompleteClick={handleCompleteClick}
+                        setSelectedQueryTask={setSelectedQueryTask}
+                        setQueryDrawerOpen={setQueryDrawerOpen}
+                        setRaiseQueryModalOpen={setRaiseQueryModalOpen}
+                        unreadCount={unreadMap[task.conversationId] || 0}
+                        setUnreadMap={setUnreadMap}
+                        assignedByUser={assignedByUser}
+                        assignedToUser={assignedToUser}
+                        setSubmissionModalOpen={setSubmissionModalOpen}
+                        setSelectedSubmissionTask={setSelectedSubmissionTask}
                       />
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ),
-            )
-          ) : combinedTasks.length > 0 ? (
-            combinedTasks.map((task, index) => {
-              const assignedByUser = allUsers.find(
-                (u) => String(u._id) === String(task.assignedBy?._id),
-              );
+                    </div>
+                  </TableCell>
+                )}
 
-              const assignedToUser = allUsers.find(
-                (u) => String(u._id) === String(task.assignedTo?._id),
-              );
-
-              return (
-                <React.Fragment key={task._id}>
-                  <TableRow
-                    className={`
-                ${task.isOverdue ? "bg-red-50" : ""}
-                ${task.isReopen ? "bg-yellow-50 border-l-4 border-yellow-500" : ""}
-              `}
-                  >
-                    <TableCell className="whitespace-nowrap">
-                      {(currentPage - 1) * itemsPerPage + index + 1}
-                    </TableCell>
-
-                    <TableCell className="whitespace-nowrap font-medium">
-                      {task.TaskId || "-"}
-                    </TableCell>
-
-                    <TableCell className="whitespace-nowrap">
-                      {getStatusBadge(task.status)}
-                    </TableCell>
-
-                    {canUpdate && (
-                      <TableCell className="whitespace-nowrap">
-                        <div className="flex items-center">
-                          <TaskActions
-                            task={task}
-                            onChecklist={onChecklist}
-                            onToggleComplete={onToggleComplete}
-                            handleCompleteClick={handleCompleteClick}
-                            setSelectedQueryTask={setSelectedQueryTask}
-                            setQueryDrawerOpen={setQueryDrawerOpen}
-                            setRaiseQueryModalOpen={setRaiseQueryModalOpen}
-                            unreadCount={unreadMap[task.conversationId] || 0}
-                            setUnreadMap={setUnreadMap}
-                            assignedByUser={assignedByUser}
-                            assignedToUser={assignedToUser}
-                            setSubmissionModalOpen={setSubmissionModalOpen}
-                            setSelectedSubmissionTask={
-                              setSelectedSubmissionTask
-                            }
-                          />
-                        </div>
-                      </TableCell>
-                    )}
-
-                    <TableCell className="font-medium min-w-[220px] max-w-[270px]">
-                      <div className="flex flex-col gap-1">
-                        {/* TITLE + BADGE */}
-                        <div className="flex items-center gap-2 flex-wrap">
-                          {task.title ? (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <span className="truncate max-w-[230px] inline-block cursor-default">
-                                  {task.title}
-                                </span>
-                              </TooltipTrigger>
-                              <TooltipContent className="max-w-xs break-words whitespace-pre-wrap">
-                                <p>{task.title}</p>
-                              </TooltipContent>
-                            </Tooltip>
-                          ) : (
-                            <span className="text-gray-400 text-sm">-</span>
-                          )}
-                          {task.isReopen && (
-                            <span
-                              className="
-                            inline-flex items-center gap-1
-                            px-2 py-0.5
-                            rounded-full
-                            text-[10px]
-                            font-semibold
-                            bg-yellow-100
-                            text-yellow-800
-                            border border-yellow-300
-                            whitespace-nowrap
-                          "
-                            >
-                              <RotateCcw className="h-3 w-3" />
-                              Reopened
-                            </span>
-                          )}
-                        </div>
-
-                        {/* VIEW REASON ALWAYS NEXT LINE */}
-                        {task.reopenedReason && (
-                          <div>
-                            <Popover
-                              trigger="click"
-                              placement="topLeft"
-                              content={
-                                <div className="w-[280px] space-y-3">
-                                  <div className="flex items-center gap-2 border-b pb-2">
-                                    <div className="p-1.5 rounded-full bg-yellow-100">
-                                      <RotateCcw className="h-4 w-4 text-yellow-700" />
-                                    </div>
-
-                                    <div>
-                                      <h4 className="font-semibold text-sm">
-                                        Reopened Task
-                                      </h4>
-
-                                      <p className="text-xs text-gray-500">
-                                        {task.reopenedAt
-                                          ? formatDate(task.reopenedAt)
-                                          : "-"}
-                                      </p>
-                                    </div>
-                                  </div>
-
-                                  <div>
-                                    <p className="text-xs font-medium text-gray-500 mb-1">
-                                      Reason
-                                    </p>
-
-                                    <div
-                                      className="
-                                    text-sm
-                                    bg-gray-50
-                                    border
-                                    rounded-lg
-                                    p-3
-                                    whitespace-pre-wrap
-                                    break-words
-                                    text-gray-700
-                                  "
-                                    >
-                                      {task.reopenedReason}
-                                    </div>
-                                  </div>
-
-                                  {task.reopenedBy?.name && (
-                                    <div className="text-xs text-gray-500">
-                                      Reopened By:
-                                      <span className="ml-1 font-medium text-gray-700">
-                                        {task.reopenedBy.name}
-                                      </span>
-                                    </div>
-                                  )}
-                                </div>
-                              }
-                            >
-                              <button
-                                className="
-                              text-[11px]
-                              text-blue-600
-                              cursor-pointer
-                              hover:text-blue-800
-                              hover:underline
-                            "
-                              >
-                                View Reason
-                              </button>
-                            </Popover>
-                          </div>
-                        )}
-
-                        {task.isReopen && task.reopenedAt && (
-                          <span className="text-[11px] text-gray-500 whitespace-nowrap">
-                            Reopened on {formatDate(task.reopenedAt)}
-                          </span>
-                        )}
-                      </div>
-                    </TableCell>
-
-                    <TableCell className="min-w-[155px] whitespace-nowrap">
-                      <div className="flex flex-row items-center gap-1">
-                        <span className="text-sm font-medium text-gray-900">
-                          {task.assignedBy?.name || "-"}
-                        </span>
-                      </div>
-                    </TableCell>
-
-                    <TableCell className="min-w-[155px] whitespace-nowrap">
-                      <div className="flex flex-row items-center gap-1">
-                        <span className="text-sm font-medium text-gray-900">
-                          {task.assignedTo?.name || "-"}
-                        </span>
-                      </div>
-                    </TableCell>
-
-                    <TableCell className="min-w-[230px] max-w-[280px]">
-                      {task.description ? (
+                <TableCell className="font-medium min-w-[220px] max-w-[270px]">
+                  <div className="flex flex-col gap-1">
+                    {/* TITLE + BADGE */}
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {task.title ? (
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <p className="max-w-[250px] truncate text-sm text-gray-700 cursor-default">
-                              {task.description}
-                            </p>
+                            <span className="truncate max-w-[230px] inline-block cursor-default">
+                              {task.title}
+                            </span>
                           </TooltipTrigger>
                           <TooltipContent className="max-w-xs break-words whitespace-pre-wrap">
-                            <p>{task.description}</p>
+                            <p>{task.title}</p>
                           </TooltipContent>
                         </Tooltip>
                       ) : (
                         <span className="text-gray-400 text-sm">-</span>
                       )}
-                    </TableCell>
-
-                    <TableCell className="whitespace-nowrap">
-                      <span
-                        className={`px-2 py-1 text-xs font-medium rounded-full inline-block whitespace-nowrap ${
-                          task.taskType === "FmsInstanceTask"
-                            ? "bg-blue-100 text-blue-700"
-                            : task.taskType === "RecurringTask"
-                              ? "bg-purple-100 text-purple-700"
-                              : task.taskType === "FutureRecurringTask"
-                                ? "bg-purple-100 text-purple-700"
-                                : task.frequency
-                                  ? "bg-purple-100 text-purple-700"
-                                  : "bg-gray-100 text-gray-700"
-                        }`}
-                      >
-                        {task.taskType === "FmsInstanceTask"
-                          ? "FMS"
-                          : task.taskType === "RecurringTask"
-                            ? "Recurring"
-                            : task.taskType === "FutureRecurringTask"
-                              ? "Future Recurring"
-                              : task.frequency
-                                ? "Recurring"
-                                : "Delegation"}
-                      </span>
-                    </TableCell>
-
-                    <TableCell className="whitespace-nowrap">
-                      {Array.isArray(task?.attachmentFile) &&
-                      task.attachmentFile.length > 0 ? (
-                        <ViewLink file={task.attachmentFile} />
-                      ) : (
-                        "NA"
-                      )}
-                    </TableCell>
-
-                    <TableCell className="min-w-[170px] whitespace-nowrap">
-                      {task.startDate ? formatDate(task.startDate) : "-"}
-                    </TableCell>
-
-                    <TableCell className="min-w-[170px] whitespace-nowrap">
-                      {task.dueDate ? formatDate(task.dueDate) : "-"}
-                    </TableCell>
-
-                    <TableCell className="min-w-[170px] whitespace-nowrap">
-                      {task.status === "Completed" &&
-                      (task.completedAt || task.updatedAt) ? (
-                        <span>
-                          {formatDate(task.completedAt || task.updatedAt)}
+                      {task.isReopen && (
+                        <span
+                          className="
+                      inline-flex items-center gap-1
+                      px-2 py-0.5
+                      rounded-full
+                      text-[10px]
+                      font-semibold
+                      bg-yellow-100
+                      text-yellow-800
+                      border border-yellow-300
+                      whitespace-nowrap
+                    "
+                        >
+                          <RotateCcw className="h-3 w-3" />
+                          Reopened
                         </span>
-                      ) : (
-                        <span className="text-gray-400">-</span>
                       )}
-                    </TableCell>
+                    </div>
 
-                    <TableCell className="whitespace-nowrap">
-                      {task.frequency ?? "-"}
-                    </TableCell>
+                    {/* VIEW REASON ALWAYS NEXT LINE */}
+                    {task.reopenedReason && (
+                      <div>
+                        <Popover
+                          trigger="click"
+                          placement="topLeft"
+                          content={
+                            <div className="w-[280px] space-y-3">
+                              <div className="flex items-center gap-2 border-b pb-2">
+                                <div className="p-1.5 rounded-full bg-yellow-100">
+                                  <RotateCcw className="h-4 w-4 text-yellow-700" />
+                                </div>
 
-                    <TableCell className="min-w-[165px] whitespace-nowrap">
-                      {(() => {
-                        if (
-                          ["Completed", "Stopped", "Not Done"].includes(
-                            task.status,
-                          )
-                        ) {
-                          return (
-                            <span className="text-gray-400 text-xs font-medium">
-                              —
-                            </span>
-                          );
-                        }
+                                <div>
+                                  <h4 className="font-semibold text-sm">
+                                    Reopened Task
+                                  </h4>
 
-                        const dueStatus = getDueStatus(
-                          task.dueDate || task.plannedDueDate,
-                        );
+                                  <p className="text-xs text-gray-500">
+                                    {task.reopenedAt
+                                      ? formatDate(task.reopenedAt)
+                                      : "-"}
+                                  </p>
+                                </div>
+                              </div>
 
-                        if (!dueStatus)
-                          return (
-                            <span className="text-gray-400 text-xs font-medium">
-                              —
-                            </span>
-                          );
+                              <div>
+                                <p className="text-xs font-medium text-gray-500 mb-1">
+                                  Reason
+                                </p>
 
-                        const isOverdue = dueStatus.type === "overdue";
-                        const isToday = dueStatus.type === "today";
+                                <div
+                                  className="
+                              text-sm
+                              bg-gray-50
+                              border
+                              rounded-lg
+                              p-3
+                              whitespace-pre-wrap
+                              break-words
+                              text-gray-700
+                            "
+                                >
+                                  {task.reopenedReason}
+                                </div>
+                              </div>
 
-                        return (
-                          <div
-                            className={`relative inline-flex items-center overflow-hidden rounded-lg border bg-white px-3 py-2 shadow-sm
-                          transition-all duration-300 hover:-translate-y-1 hover:shadow-lg
-                          ${
-                            isOverdue
-                              ? "border-l-4 border-l-red-500 bg-red-50/20"
-                              : isToday
-                                ? "border-l-4 border-l-amber-500 bg-amber-50/20"
-                                : "border-l-4 border-l-emerald-500"
-                          }`}
+                              {task.reopenedBy?.name && (
+                                <div className="text-xs text-gray-500">
+                                  Reopened By:
+                                  <span className="ml-1 font-medium text-gray-700">
+                                    {task.reopenedBy.name}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          }
+                        >
+                          <button
+                            className="
+                        text-[11px]
+                        text-blue-600
+                        cursor-pointer
+                        hover:text-blue-800
+                        hover:underline
+                      "
                           >
-                            {/* Animated Status Dot */}
-                            <div className="mr-3 relative flex h-3 w-3 items-center justify-center shrink-0">
-                              <span
-                                className={`absolute inline-flex h-full w-full rounded-full opacity-75
-                              ${
-                                isOverdue
-                                  ? "bg-red-500 animate-ping"
-                                  : isToday
-                                    ? "bg-amber-500 animate-ping"
-                                    : "bg-emerald-500 animate-ping"
-                              }`}
-                              />
-                              <span
-                                className={`relative inline-flex h-3 w-3 rounded-full
-                              ${
-                                isOverdue
-                                  ? "bg-red-500"
-                                  : isToday
-                                    ? "bg-amber-500"
-                                    : "bg-emerald-500"
-                              }`}
-                              />
-                            </div>
+                            View Reason
+                          </button>
+                        </Popover>
+                      </div>
+                    )}
 
-                            {/* Content */}
-                            <div>
-                              <p
-                                className={`text-xs font-semibold whitespace-nowrap
-                              ${
-                                isOverdue
-                                  ? "text-red-700"
-                                  : isToday
-                                    ? "text-amber-700"
-                                    : "text-emerald-700"
-                              }`}
-                              >
-                                {dueStatus.label}
-                              </p>
+                    {task.isReopen && task.reopenedAt && (
+                      <span className="text-[11px] text-gray-500 whitespace-nowrap">
+                        Reopened on {formatDate(task.reopenedAt)}
+                      </span>
+                    )}
+                  </div>
+                </TableCell>
 
-                              <p className="text-[11px] text-muted-foreground whitespace-nowrap">
-                                {dueStatus.text}
-                              </p>
-                            </div>
-                          </div>
-                        );
-                      })()}
-                    </TableCell>
-                  </TableRow>
-                </React.Fragment>
-              );
-            })
-          ) : (
-            <TableRow>
-              <TableCell
-                colSpan={totalColumns}
-                className="text-center py-8 text-gray-500"
-              >
-                No tasks found for this filter
-              </TableCell>
-            </TableRow>
-          )}
+                <TableCell className="min-w-[155px] whitespace-nowrap">
+                  <div className="flex flex-row items-center gap-1">
+                    <span className="text-sm font-medium text-gray-900">
+                      {task.assignedBy?.name || "-"}
+                    </span>
+                  </div>
+                </TableCell>
+
+                <TableCell className="min-w-[155px] whitespace-nowrap">
+                  <div className="flex flex-row items-center gap-1">
+                    <span className="text-sm font-medium text-gray-900">
+                      {task.assignedTo?.name || "-"}
+                    </span>
+                  </div>
+                </TableCell>
+
+                <TableCell className="min-w-[230px] max-w-[280px]">
+                  {task.description ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <p className="max-w-[250px] truncate text-sm text-gray-700 cursor-default">
+                          {task.description}
+                        </p>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-xs break-words whitespace-pre-wrap">
+                        <p>{task.description}</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : (
+                    <span className="text-gray-400 text-sm">-</span>
+                  )}
+                </TableCell>
+
+                <TableCell className="whitespace-nowrap">
+                  <span
+                    className={`px-2 py-1 text-xs font-medium rounded-full inline-block whitespace-nowrap ${
+                      task.taskType === "FmsInstanceTask"
+                        ? "bg-blue-100 text-blue-700"
+                        : task.taskType === "RecurringTask"
+                          ? "bg-purple-100 text-purple-700"
+                          : task.taskType === "FutureRecurringTask"
+                            ? "bg-purple-100 text-purple-700"
+                            : task.frequency
+                              ? "bg-purple-100 text-purple-700"
+                              : "bg-gray-100 text-gray-700"
+                    }`}
+                  >
+                    {task.taskType === "FmsInstanceTask"
+                      ? "FMS"
+                      : task.taskType === "RecurringTask"
+                        ? "Recurring"
+                        : task.taskType === "FutureRecurringTask"
+                          ? "Future Recurring"
+                          : task.frequency
+                            ? "Recurring"
+                            : "Delegation"}
+                  </span>
+                </TableCell>
+
+                <TableCell className="whitespace-nowrap">
+                  {Array.isArray(task?.attachmentFile) &&
+                  task.attachmentFile.length > 0 ? (
+                    <ViewLink file={task.attachmentFile} />
+                  ) : (
+                    "NA"
+                  )}
+                </TableCell>
+
+                <TableCell className="min-w-[170px] whitespace-nowrap">
+                  {task.startDate ? formatDate(task.startDate) : "-"}
+                </TableCell>
+
+                <TableCell className="min-w-[170px] whitespace-nowrap">
+                  {task.dueDate ? formatDate(task.dueDate) : "-"}
+                </TableCell>
+
+                <TableCell className="min-w-[170px] whitespace-nowrap">
+                  {task.status === "Completed" &&
+                  (task.completedAt || task.updatedAt) ? (
+                    <span>
+                      {formatDate(task.completedAt || task.updatedAt)}
+                    </span>
+                  ) : (
+                    <span className="text-gray-400">-</span>
+                  )}
+                </TableCell>
+
+                <TableCell className="whitespace-nowrap">
+                  {task.frequency ?? "-"}
+                </TableCell>
+
+                <TableCell className="min-w-[165px] whitespace-nowrap">
+                  {(() => {
+                    if (
+                      ["Completed", "Stopped", "Not Done"].includes(task.status)
+                    ) {
+                      return (
+                        <span className="text-gray-400 text-xs font-medium">
+                          —
+                        </span>
+                      );
+                    }
+
+                    const dueStatus = getDueStatus(
+                      task.dueDate || task.plannedDueDate,
+                    );
+
+                    if (!dueStatus)
+                      return (
+                        <span className="text-gray-400 text-xs font-medium">
+                          —
+                        </span>
+                      );
+
+                    const isOverdue = dueStatus.type === "overdue";
+                    const isToday = dueStatus.type === "today";
+
+                    return (
+                      <div
+                        className={`relative inline-flex items-center overflow-hidden rounded-lg border bg-white px-3 py-2 shadow-sm
+                    transition-all duration-300 hover:-translate-y-1 hover:shadow-lg
+                    ${
+                      isOverdue
+                        ? "border-l-4 border-l-red-500 bg-red-50/20"
+                        : isToday
+                          ? "border-l-4 border-l-amber-500 bg-amber-50/20"
+                          : "border-l-4 border-l-emerald-500"
+                    }`}
+                      >
+                        {/* Animated Status Dot */}
+                        <div className="mr-3 relative flex h-3 w-3 items-center justify-center shrink-0">
+                          <span
+                            className={`absolute inline-flex h-full w-full rounded-full opacity-75
+                        ${
+                          isOverdue
+                            ? "bg-red-500 animate-ping"
+                            : isToday
+                              ? "bg-amber-500 animate-ping"
+                              : "bg-emerald-500 animate-ping"
+                        }`}
+                          />
+                          <span
+                            className={`relative inline-flex h-3 w-3 rounded-full
+                        ${
+                          isOverdue
+                            ? "bg-red-500"
+                            : isToday
+                              ? "bg-amber-500"
+                              : "bg-emerald-500"
+                        }`}
+                          />
+                        </div>
+
+                        {/* Content */}
+                        <div>
+                          <p
+                            className={`text-xs font-semibold whitespace-nowrap
+                        ${
+                          isOverdue
+                            ? "text-red-700"
+                            : isToday
+                              ? "text-amber-700"
+                              : "text-emerald-700"
+                        }`}
+                          >
+                            {dueStatus.label}
+                          </p>
+
+                          <p className="text-[11px] text-muted-foreground whitespace-nowrap">
+                            {dueStatus.text}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </TableCell>
+              </TableRow>
+            );
+          })}
         </TableBody>
       </Table>
     </div>
@@ -1979,13 +1945,22 @@ const MyTask = () => {
   const isTableLoading = status === "loading" || isFetching;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 p-6">
-      <div className="mx-auto">
-        <Card className="shadow-xl border-0 overflow-hidden">
-          <div className="flex justify-between items-center px-6">
-            <h1 className="text-2xl font-bold">Delegated & Recurring Task</h1>
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 p-4 py-4">
+      <div className="shadow-xl border-0 overflow-hidden rounded-xl bg-white">
+        <div className="px-4 pt-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700 px-5 py-4 text-white shadow-sm">
+            <div>
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
+                Delegated & Recurring Tasks
+              </h1>
+              <p className="mt-0.5 text-xs sm:text-sm text-blue-100/90">
+                Track, manage, and monitor one-time and scheduled workflows
+              </p>
+            </div>
+
             <Button
-              variant="outline"
+              type="button"
+              variant="secondary"
               size="sm"
               onClick={() => {
                 dispatch(fetchTaskCounts(currentUser._id));
@@ -2022,115 +1997,117 @@ const MyTask = () => {
                   }),
                 );
               }}
+              className="self-start sm:self-auto bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-xs shadow-none cursor-pointer"
             >
-              <RefreshCcw className="w-4 h-4 mr-2" /> Refresh Stats
+              <RefreshCcw className="w-3.5 h-3.5 mr-1.5" />
+              Refresh Stats
             </Button>
           </div>
+        </div>
 
-          <CardContent className="px-6 pb-6">
-            {/* STATS SUMMARY */}
-            <StatsCards
-              counts={taskCounts}
-              selectedStat={selectedStatFilter}
-              onStatClick={handleStatClick}
+        <div className="p-4">
+          {/* STATS SUMMARY */}
+          <StatsCards
+            counts={taskCounts}
+            selectedStat={selectedStatFilter}
+            onStatClick={handleStatClick}
+          />
+
+          {/* TABS NAVIGATION */}
+          <Tabs
+            value={activeTab}
+            onValueChange={handleTabChange}
+            className="space-y-4"
+          >
+            <TabsList className="grid w-full grid-cols-2 p-1 bg-gray-100 rounded-lg">
+              <TabsTrigger value="today">Today's Task (Pending)</TabsTrigger>
+              <TabsTrigger value="upcoming">Upcoming Tasks</TabsTrigger>
+            </TabsList>
+
+            {/* FILTERS */}
+            <FilterBar
+              searchTerm={searchTerm}
+              setSearchTerm={setSearchTerm}
+              selectedFilterTaskType={selectedFilterTaskType}
+              setSelectedFilterTaskType={setSelectedFilterTaskType}
+              selectedFilterStatus={selectedFilterStatus}
+              onFilterStatusChange={handleDropdownStatusChange}
+              showExport={true}
+              onExport={handleExport}
+              isExporting={isExporting}
+              selectedStatFilter={selectedStatFilter}
+              dateRange={dateRange}
+              setDateRange={setDateRange}
+              isDoThisEnable={isDoThisEnable}
+              isFMSEnable={isFMSEnable}
             />
 
-            {/* TABS NAVIGATION */}
-            <Tabs
-              value={activeTab}
-              onValueChange={handleTabChange}
-              className="space-y-6"
-            >
-              <TabsList className="grid w-full grid-cols-2 p-1 bg-gray-100 rounded-lg">
-                <TabsTrigger value="today">Today's Task (Pending)</TabsTrigger>
-                <TabsTrigger value="upcoming">Upcoming Tasks</TabsTrigger>
-              </TabsList>
+            {/* DATA TABLE */}
+            <div className="space-y-4">
+              {/* Visual Indicator of Current Filter Mode */}
+              {selectedStatFilter === "total" && (
+                <div className="text-sm font-bold text-blue-600 mb-2">
+                  Showing All Assigned Tasks
+                </div>
+              )}
+              {selectedStatFilter === "overdue" && (
+                <div className="text-sm font-bold text-red-600 mb-2">
+                  Showing Overdue Pending Tasks
+                </div>
+              )}
+              {selectedStatFilter === "pending" && (
+                <div className="text-sm font-bold text-yellow-600 mb-2">
+                  Showing Pending Tasks
+                </div>
+              )}
 
-              {/* FILTERS */}
-              <FilterBar
-                searchTerm={searchTerm}
-                setSearchTerm={setSearchTerm}
-                selectedFilterTaskType={selectedFilterTaskType}
-                setSelectedFilterTaskType={setSelectedFilterTaskType}
-                selectedFilterStatus={selectedFilterStatus}
-                onFilterStatusChange={handleDropdownStatusChange}
-                showExport={true}
-                onExport={handleExport}
-                isExporting={isExporting}
-                selectedStatFilter={selectedStatFilter}
-                dateRange={dateRange}
-                setDateRange={setDateRange}
-                isDoThisEnable={isDoThisEnable}
-                isFMSEnable={isFMSEnable}
-              />
+              {searchTerm && (
+                <div className="text-sm text-gray-600 mb-2">
+                  Searching for: "
+                  <span className="font-semibold">{searchTerm}</span>"
+                </div>
+              )}
 
-              {/* DATA TABLE */}
-              <div className="space-y-4">
-                {/* Visual Indicator of Current Filter Mode */}
-                {selectedStatFilter === "total" && (
-                  <div className="text-sm font-bold text-blue-600 mb-2">
-                    Showing All Assigned Tasks
-                  </div>
-                )}
-                {selectedStatFilter === "overdue" && (
-                  <div className="text-sm font-bold text-red-600 mb-2">
-                    Showing Overdue Pending Tasks
-                  </div>
-                )}
-                {selectedStatFilter === "pending" && (
-                  <div className="text-sm font-bold text-yellow-600 mb-2">
-                    Showing Pending Tasks
-                  </div>
-                )}
-
-                {searchTerm && (
-                  <div className="text-sm text-gray-600 mb-2">
-                    Searching for: "
-                    <span className="font-semibold">{searchTerm}</span>"
-                  </div>
-                )}
-
-                <TooltipProvider>
-                  <TodayTasksTable
-                    tasks={fetchedTasks}
-                    upcomingRecurringTasks={upcomingRecurringTasks}
-                    onEdit={handleEditClick}
-                    onChecklist={handleChecklistClick}
-                    onToggleComplete={handleToggleComplete}
-                    onDelete={handleDeleteClick}
-                    onViewDescription={(task) =>
-                      handleViewDescription(task.description)
-                    }
-                    currentPage={localCurrentPage}
-                    itemsPerPage={localItemsPerPage}
-                    allUsers={allUsers}
-                    handleCompleteClick={handleCompleteClick}
-                    setSelectedQueryTask={setSelectedQueryTask}
-                    setQueryDrawerOpen={setQueryDrawerOpen}
-                    setRaiseQueryModalOpen={setRaiseQueryModalOpen}
-                    unreadMap={unreadMap}
-                    setUnreadMap={setUnreadMap}
-                    setSubmissionModalOpen={setSubmissionModalOpen}
-                    setSelectedSubmissionTask={setSelectedSubmissionTask}
-                    canUpdate={canUpdate}
-                    sortConfig={sortConfig}
-                    onSort={handleSort}
-                    isLoading={isTableLoading}
-                  />
-                </TooltipProvider>
-
-                <Pagination
-                  totalItems={totalTasks}
-                  itemsPerPage={localItemsPerPage}
-                  setItemsPerPage={setLocalItemsPerPage}
+              <TooltipProvider>
+                <TodayTasksTable
+                  tasks={fetchedTasks}
+                  upcomingRecurringTasks={upcomingRecurringTasks}
+                  onEdit={handleEditClick}
+                  onChecklist={handleChecklistClick}
+                  onToggleComplete={handleToggleComplete}
+                  onDelete={handleDeleteClick}
+                  onViewDescription={(task) =>
+                    handleViewDescription(task.description)
+                  }
                   currentPage={localCurrentPage}
-                  onPageChange={setLocalCurrentPage}
+                  itemsPerPage={localItemsPerPage}
+                  allUsers={allUsers}
+                  handleCompleteClick={handleCompleteClick}
+                  setSelectedQueryTask={setSelectedQueryTask}
+                  setQueryDrawerOpen={setQueryDrawerOpen}
+                  setRaiseQueryModalOpen={setRaiseQueryModalOpen}
+                  unreadMap={unreadMap}
+                  setUnreadMap={setUnreadMap}
+                  setSubmissionModalOpen={setSubmissionModalOpen}
+                  setSelectedSubmissionTask={setSelectedSubmissionTask}
+                  canUpdate={canUpdate}
+                  sortConfig={sortConfig}
+                  onSort={handleSort}
                   isLoading={isTableLoading}
                 />
-              </div>
-            </Tabs>
-          </CardContent>
-        </Card>
+              </TooltipProvider>
+
+              <Pagination
+                totalItems={totalTasks}
+                itemsPerPage={localItemsPerPage}
+                setItemsPerPage={setLocalItemsPerPage}
+                currentPage={localCurrentPage}
+                onPageChange={setLocalCurrentPage}
+                isLoading={isTableLoading}
+              />
+            </div>
+          </Tabs>
+        </div>
       </div>
 
       {/* DIALOGS */}

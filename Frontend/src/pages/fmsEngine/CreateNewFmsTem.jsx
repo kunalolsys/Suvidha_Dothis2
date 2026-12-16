@@ -880,7 +880,13 @@ const CreateNewFmsTem = () => {
                 </div>
 
                 <ScrollArea className="h-[400px] rounded-md border">
-                  <Table>
+                  <Table
+                    storageKey="create-new-fms-template-table"
+                    movable={false}
+                    stickyActions={false}
+                    allowPinning={false}
+                    showColumnSettings={false}
+                  >
                     <TableHeader>
                       <TableRow>
                         <TableHead className="w-[180px]">Task Id</TableHead>

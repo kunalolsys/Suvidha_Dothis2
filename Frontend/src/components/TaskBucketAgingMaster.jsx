@@ -176,36 +176,37 @@ const TaskBucketAgingMaster = () => {
         {/* ====================================================== */}
         {/* HERO BANNER */}
         {/* ====================================================== */}
-        <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-500 p-6 sm:p-8 shadow-xl">
-          <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-white/10 blur-xl" />
-          <div className="pointer-events-none absolute bottom-0 right-1/3 h-32 w-32 rounded-full bg-cyan-300/15 blur-lg" />
+        <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700 px-5 py-4 text-white shadow-sm">
+  <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="flex items-center gap-3">
+      <div className="p-2 bg-white/15 border border-white/20 rounded-xl backdrop-blur-xs shrink-0 flex items-center justify-center">
+        <Sparkles className="w-5 h-5 text-white" />
+      </div>
 
-          <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-xs mb-3">
-                <Sparkles className="w-3.5 h-3.5 text-cyan-200" />
-                System Configuration Master
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-                Task Bucket Aging Master
-              </h1>
-              <p className="text-blue-100 mt-1.5 text-xs sm:text-sm max-w-2xl">
-                Define the maximum pending days threshold for undistributed task
-                buckets before they are flagged in employee aging reports.
-              </p>
-            </div>
+      <div>
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
+          Task Bucket Aging Master
+        </h1>
+        <p className="text-blue-100/90 mt-0.5 text-xs sm:text-sm max-w-2xl">
+          Define the maximum pending days threshold for undistributed task
+          buckets before they are flagged in employee aging reports.
+        </p>
+      </div>
+    </div>
 
-            <div className="bg-white/15 backdrop-blur-md border border-white/20 rounded-2xl px-4 py-3 text-white shrink-0">
-              <div className="text-[11px] text-blue-100 uppercase font-semibold">
-                Active Rule
-              </div>
-              <div className="text-xl font-bold mt-0.5 flex items-center gap-1.5">
-                <Clock className="w-5 h-5 text-cyan-200" />
-                &gt; {savedDays} Day{savedDays === 1 ? "" : "s"}
-              </div>
-            </div>
-          </div>
-        </div>
+    <div className="bg-white/15 backdrop-blur-xs border border-white/20 rounded-xl px-3.5 py-2 text-white shrink-0 self-start sm:self-auto">
+      <div className="text-[10px] text-blue-100/90 uppercase tracking-wider font-semibold">
+        Active Rule
+      </div>
+      <div className="text-base sm:text-lg font-bold mt-0.5 flex items-center gap-1.5">
+        <Clock className="w-4 h-4 text-blue-100" />
+        <span>
+          &gt; {savedDays} Day{savedDays === 1 ? "" : "s"}
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
 
         {/* ====================================================== */}
         {/* MAIN GRID: MASTER FORM (LEFT) + LIVE IMPACT PREVIEW (RIGHT) */}

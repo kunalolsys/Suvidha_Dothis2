@@ -13,6 +13,12 @@ import {
   Globe,
   Building2,
   Settings2,
+  ChevronDown,
+  CalendarDays,
+  CalendarCheck,
+  CalendarClock,
+  Loader2,
+  Check,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -63,6 +69,13 @@ import {
 } from "../../components/ui/table";
 import { Checkbox } from "../../components/ui/checkbox";
 import { Label } from "../../components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../../components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -171,6 +184,7 @@ const DepartmentCalender = () => {
     "departments_calendar",
     isSuper,
   );
+
   // Fetch Data
   useEffect(() => {
     dispatch(
@@ -931,45 +945,118 @@ const DepartmentCalender = () => {
     <div className="space-y-6 m-6">
       {/* ── CARD 1: DEPARTMENTS ────────────────────────────────────────────── */}
       <Card className="shadow-lg">
-        <CardHeader>
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <CardTitle className="text-lg font-semibold">Departments</CardTitle>
-            <div className="flex gap-2">
+        <CardHeader className="border-b border-slate-200/80 bg-white/60 px-6 ">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            {/* Left: Icon Badge + Title & Subtitle */}
+            <div className="flex items-center gap-3.5">
+              <div className="p-2.5 bg-indigo-600 text-white rounded-2xl shadow-md shadow-indigo-600/20">
+                <Building2 className="h-5 w-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <CardTitle className="text-lg font-bold tracking-tight text-slate-900">
+                    Departments
+                  </CardTitle>
+                  <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 border border-blue-200/70">
+                    Organization
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Manage company departments and working week schedules
+                </p>
+              </div>
+            </div>
+
+            {/* Right: Unified Action Toolbar */}
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Secondary: Export Dropdown */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300 transition-all cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5 text-slate-500" />
+                    <span>Export</span>
+                    <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-36">
+                  <DropdownMenuItem
+                    onClick={() => exportDepartments("csv")}
+                    className="cursor-pointer text-xs font-medium"
+                  >
+                    CSV
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => exportDepartments("xlsx")}
+                    className="cursor-pointer text-xs font-medium"
+                  >
+                    XLSX
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              {/* Secondary: Bulk Upload */}
+              {canCreate && (
+                <button
+                  type="button"
+                  onClick={() => setIsDeptBulkUploadOpen(true)}
+                  className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300 transition-all cursor-pointer"
+                >
+                  <UploadCloud className="h-3.5 w-3.5 text-slate-500" />
+                  <span>Bulk Upload</span>
+                </button>
+              )}
+
+              {/* Primary CTA + Add/Edit Department Dialog */}
               <Dialog
                 open={isAddEditDialogOpen}
                 onOpenChange={setIsAddEditDialogOpen}
               >
                 {canCreate && (
                   <DialogTrigger asChild>
-                    <Button onClick={handleAddClick}>
-                      <Plus className="mr-2 h-4 w-4" />
-                      Add Department
-                    </Button>
+                    <button
+                      type="button"
+                      onClick={handleAddClick}
+                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 active:scale-[0.99] transition-all cursor-pointer"
+                    >
+                      <Plus className="h-4 w-4" />
+                      <span>Add Department</span>
+                    </button>
                   </DialogTrigger>
                 )}
-                <DialogContent className="sm:max-w-[425px]">
-                  <DialogHeader>
-                    <DialogTitle>
+
+                <DialogContent className="sm:max-w-[440px] rounded-2xl border-slate-200 p-0 shadow-xl">
+                  <DialogHeader className="rounded-t-2xl border-b border-slate-100 bg-slate-50/70 px-6 py-4">
+                    <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-100 text-blue-600">
+                        <Building2 className="h-4 w-4" />
+                      </span>
                       {editingDepartment ? "Edit Department" : "Add Department"}
                     </DialogTitle>
                   </DialogHeader>
-                  <div className="grid gap-4 py-4">
-                    <div className="items-center gap-4">
-                      <Label htmlFor="name" className="text-right pb-3">
+
+                  <div className="grid gap-4 px-6 py-5">
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="name"
+                        className="text-xs font-semibold text-slate-700"
+                      >
                         Department Name
                       </Label>
                       <Input
                         id="name"
-                        placeholder="Department Name"
-                        className="col-span-3"
+                        placeholder="e.g. Operations, Sales, Finance"
+                        className="h-10 rounded-lg border-slate-200 focus-visible:ring-blue-500"
                         value={departmentName}
                         onChange={(e) => setDepartmentName(e.target.value)}
                       />
                     </div>
 
                     {/* Department Custom Working Week Settings */}
-                    {/* <div className="space-y-3 border-t pt-3">
-                      <div className="flex items-center space-x-2">
+                    {/* <div className="space-y-3 border-t border-slate-100 pt-3.5">
+                      <div className="flex items-center space-x-2.5">
                         <Checkbox
                           id="custom-dept-week"
                           checked={useCustomDeptWeek}
@@ -979,18 +1066,18 @@ const DepartmentCalender = () => {
                         />
                         <Label
                           htmlFor="custom-dept-week"
-                          className="font-semibold text-xs cursor-pointer"
+                          className="font-semibold text-xs text-slate-700 cursor-pointer"
                         >
                           Enable Custom Working Days for this Department
                         </Label>
                       </div>
 
                       {useCustomDeptWeek && (
-                        <div className="p-3 border rounded-lg bg-gray-50 grid grid-cols-2 gap-2 mt-2">
+                        <div className="p-3.5 border border-slate-200/80 rounded-xl bg-slate-50/70 grid grid-cols-2 gap-2.5 mt-2">
                           {Object.keys(deptWorkingWeek).map((day) => (
                             <div
                               key={day}
-                              className="flex items-center space-x-2"
+                              className="flex items-center space-x-2 rounded-lg bg-white px-2.5 py-1.5 border border-slate-200/60"
                             >
                               <Checkbox
                                 id={`dept-day-${day}`}
@@ -1004,7 +1091,7 @@ const DepartmentCalender = () => {
                               />
                               <Label
                                 htmlFor={`dept-day-${day}`}
-                                className="capitalize text-xs cursor-pointer"
+                                className="capitalize text-xs font-medium text-slate-700 cursor-pointer w-full"
                               >
                                 {day}
                               </Label>
@@ -1014,44 +1101,33 @@ const DepartmentCalender = () => {
                       )}
                     </div> */}
                   </div>
-                  <DialogFooter>
+
+                  <DialogFooter className="rounded-b-2xl border-t border-slate-100 bg-slate-50/60 px-6 py-3.5 flex items-center justify-end gap-2">
                     <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setIsAddEditDialogOpen(false)}
+                      className="h-9 rounded-lg border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="button"
                       onClick={handleSubmitDepartment}
                       disabled={deptStatus === "loading"}
-                      className="cursor-pointer"
+                      className="h-9 rounded-lg bg-blue-600 hover:bg-blue-700 text-xs font-semibold text-white px-5 cursor-pointer"
                     >
-                      {deptStatus === "loading" ? "Saving..." : "Save"}
+                      {deptStatus === "loading"
+                        ? "Saving..."
+                        : "Save Department"}
                     </Button>
                   </DialogFooter>
                 </DialogContent>
               </Dialog>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline">
-                    <Download className="mr-2 h-4 w-4" /> Export
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent>
-                  <DropdownMenuItem onClick={() => exportDepartments("csv")}>
-                    CSV
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => exportDepartments("xlsx")}>
-                    XLSX
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-              {canCreate && (
-                <Button
-                  variant="outline"
-                  onClick={() => setIsDeptBulkUploadOpen(true)}
-                >
-                  <UploadCloud className="mr-2 h-4 w-4" /> Bulk Upload
-                </Button>
-              )}
             </div>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-4">
           <div className="flex flex-col md:flex-row gap-2 mb-4">
             <Input
               placeholder="Search by department name..."
@@ -1060,92 +1136,103 @@ const DepartmentCalender = () => {
               className="max-w-xs"
             />
           </div>
-          {deptStatus === "loading" && departments.length === 0 ? (
-            <p>Loading departments...</p>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>DEPARTMENT</TableHead>
-                  {/* <TableHead>SCHEDULE TYPE</TableHead> */}
+
+          <Table
+            storageKey="departments-table"
+            isLoading={deptStatus === "loading"}
+            loadingText="Loading departments..."
+            emptyMessage="No departments found."
+          >
+            <TableHeader>
+              <TableRow>
+                <TableHead>Department</TableHead>
+                {/* <TableHead>Schedule Type</TableHead> */}
+                {(canUpdate || canDelete) && (
+                  <TableHead className="text-right">Actions</TableHead>
+                )}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {departments.map((dept) => (
+                <TableRow key={dept._id}>
+                  <TableCell className="font-medium">{dept.name}</TableCell>
+                  {/* <TableCell>
+                    {dept.workingWeekDays ? (
+                      <Badge className="bg-purple-100 text-purple-800 border-purple-200">
+                        <Settings2 className="w-3 h-3 mr-1" /> Custom Schedule
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline" className="text-gray-600">
+                        Global Default
+                      </Badge>
+                    )}
+                  </TableCell> */}
                   {(canUpdate || canDelete) && (
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableCell className="text-right">
+                      {canUpdate && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleEditClick(dept)}
+                        >
+                          <FilePenLine className="h-4 w-4" />
+                        </Button>
+                      )}
+                      {canDelete && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleDeleteDepartment(dept._id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )}
+                    </TableCell>
                   )}
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {departments.map((dept) => (
-                  <TableRow key={dept._id}>
-                    <TableCell className="font-medium">{dept.name}</TableCell>
-                    {/* <TableCell>
-                      {dept.workingWeekDays ? (
-                        <Badge className="bg-purple-100 text-purple-800 border-purple-200">
-                          <Settings2 className="w-3 h-3 mr-1" /> Custom Schedule
-                        </Badge>
-                      ) : (
-                        <Badge variant="outline" className="text-gray-600">
-                          Global Default
-                        </Badge>
-                      )}
-                    </TableCell> */}
-                    {(canUpdate || canDelete) && (
-                      <TableCell className="text-right">
-                        {canUpdate && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleEditClick(dept)}
-                          >
-                            <FilePenLine className="h-4 w-4" />
-                          </Button>
-                        )}
-                        {canDelete && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleDeleteDepartment(dept._id)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        )}
-                      </TableCell>
-                    )}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
+              ))}
+            </TableBody>
+          </Table>
         </CardContent>
         {departments.length > 0 && (
           <CardFooter className="flex flex-col md:flex-row justify-between items-center mt-6 gap-4 border-t pt-6">
             <div className="flex items-center gap-2">
-              <span className="text-sm text-gray-600">Rows per page:</span>
-              <select
-                value={departmentLimit}
-                onChange={(e) => {
-                  setDepartmentLimit(Number(e.target.value));
+              <span className="text-sm text-gray-600 whitespace-nowrap">
+                Rows per page:
+              </span>
+              <Select
+                value={String(departmentLimit)}
+                onValueChange={(val) => {
+                  setDepartmentLimit(Number(val));
                   setDepartmentPage(1);
                 }}
-                className="border border-gray-300 rounded px-3 py-1 text-sm"
                 disabled={deptStatus === "loading"}
               >
-                <option value={5}>5</option>
-                <option value={10}>10</option>
-                <option value={20}>20</option>
-              </select>
+                <SelectTrigger className="w-[72px] h-8 bg-white">
+                  <SelectValue placeholder={departmentLimit} />
+                </SelectTrigger>
+                <SelectContent position="popper" side="top" sideOffset={4}>
+                  <SelectItem value="5">5</SelectItem>
+                  <SelectItem value="10">10</SelectItem>
+                  <SelectItem value="20">20</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
+
             <div className="flex items-center gap-2">
+              <span className="text-sm text-gray-700 font-medium mr-2">
+                Page <span className="font-bold">{departmentPage}</span> of{" "}
+                <span className="font-bold">{totalDepartmentPages || 1}</span>
+              </span>
               <Button
                 onClick={() => setDepartmentPage((p) => Math.max(1, p - 1))}
                 disabled={departmentPage === 1 || deptStatus === "loading"}
                 variant="outline"
+                size="sm"
+                className="h-8"
               >
                 Previous
               </Button>
-              <span className="text-sm text-gray-700 font-medium">
-                Page <span className="font-bold">{departmentPage}</span> of{" "}
-                <span className="font-bold">{totalDepartmentPages || 1}</span>
-              </span>
               <Button
                 onClick={() =>
                   setDepartmentPage((p) =>
@@ -1157,6 +1244,8 @@ const DepartmentCalender = () => {
                   deptStatus === "loading"
                 }
                 variant="outline"
+                size="sm"
+                className="h-8"
               >
                 Next
               </Button>
@@ -1167,59 +1256,135 @@ const DepartmentCalender = () => {
 
       {/* ── CARD 2: HOLIDAYS WITH DEPARTMENT LINKING ─────────────────────── */}
       {/* <Card className="shadow-lg">
-        <CardHeader>
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <CardTitle className="text-lg font-semibold">Holidays</CardTitle>
-            <div className="flex gap-2">
+        <CardHeader className="border-b border-slate-200/80 bg-white/60 px-6 py-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="p-2.5 bg-indigo-600 text-white rounded-2xl shadow-md shadow-indigo-600/20">
+                <CalendarDays className="h-5 w-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <CardTitle className="text-lg font-bold tracking-tight text-slate-900">
+                    Holidays
+                  </CardTitle>
+                  <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 border border-blue-200/70">
+                    Calendar
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Configure company-wide and department-specific holiday
+                  schedules
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300 transition-all cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5 text-slate-500" />
+                    <span>Export</span>
+                    <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-36">
+                  <DropdownMenuItem
+                    onClick={() => exportHolidays("csv")}
+                    className="cursor-pointer text-xs font-medium"
+                  >
+                    CSV
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => exportHolidays("xlsx")}
+                    className="cursor-pointer text-xs font-medium"
+                  >
+                    XLSX
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              {canCreate && (
+                <button
+                  type="button"
+                  onClick={() => setIsHolidayBulkUploadOpen(true)}
+                  className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300 transition-all cursor-pointer"
+                >
+                  <UploadCloud className="h-3.5 w-3.5 text-slate-500" />
+                  <span>Bulk Upload</span>
+                </button>
+              )}
+
               <Dialog
                 open={isHolidayDialogOpen}
                 onOpenChange={setIsHolidayDialogOpen}
               >
                 {canCreate && (
                   <DialogTrigger asChild>
-                    <Button onClick={handleAddHolidayClick}>
-                      <Plus className="mr-2 h-4 w-4" />
-                      Add Holiday
-                    </Button>
+                    <button
+                      type="button"
+                      onClick={handleAddHolidayClick}
+                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 active:scale-[0.99] transition-all cursor-pointer"
+                    >
+                      <Plus className="h-4 w-4" />
+                      <span>Add Holiday</span>
+                    </button>
                   </DialogTrigger>
                 )}
-                <DialogContent className="sm:max-w-[425px]">
-                  <DialogHeader>
-                    <DialogTitle>
+
+                <DialogContent className="sm:max-w-[460px] rounded-2xl border-slate-200 p-0 shadow-xl">
+                  <DialogHeader className="rounded-t-2xl border-b border-slate-100 bg-slate-50/70 px-6 py-4">
+                    <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-100 text-blue-600">
+                        <CalendarDays className="h-4 w-4" />
+                      </span>
                       {editingHoliday ? "Edit Holiday" : "Add Holiday"}
                     </DialogTitle>
                   </DialogHeader>
-                  <div className="grid gap-4 py-4">
-                    <div className="items-center gap-4">
-                      <Label htmlFor="holiday-name" className="text-right pb-3">
-                        Holiday Name
-                      </Label>
-                      <Input
-                        id="holiday-name"
-                        placeholder="Holiday Name"
-                        className="col-span-3"
-                        value={holidayName}
-                        onChange={(e) => setHolidayName(e.target.value)}
-                      />
-                    </div>
-                    <div className="items-center gap-4">
-                      <Label htmlFor="holiday-date" className="text-right pb-3">
-                        Date
-                      </Label>
-                      <Input
-                        id="holiday-date"
-                        type="date"
-                        className="col-span-3"
-                        value={holidayDate}
-                        onChange={(e) => setHolidayDate(e.target.value)}
-                      />
+
+                  <div className="grid gap-4 px-6 py-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div className="space-y-1.5">
+                        <Label
+                          htmlFor="holiday-name"
+                          className="text-xs font-semibold text-slate-700"
+                        >
+                          Holiday Name
+                        </Label>
+                        <Input
+                          id="holiday-name"
+                          placeholder="e.g. Diwali, Republic Day"
+                          className="h-10 rounded-lg border-slate-200 focus-visible:ring-blue-500"
+                          value={holidayName}
+                          onChange={(e) => setHolidayName(e.target.value)}
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label
+                          htmlFor="holiday-date"
+                          className="text-xs font-semibold text-slate-700"
+                        >
+                          Date
+                        </Label>
+                        <Input
+                          id="holiday-date"
+                          type="date"
+                          className="h-10 rounded-lg border-slate-200 focus-visible:ring-blue-500"
+                          value={holidayDate}
+                          onChange={(e) => setHolidayDate(e.target.value)}
+                        />
+                      </div>
                     </div>
 
-                    <div className="space-y-3 border-t pt-3">
-                      <Label className="font-semibold text-xs text-gray-700">
+                    <div className="space-y-3 border-t border-slate-100 pt-3.5">
+                      <Label className="font-semibold text-xs text-slate-700 block">
                         Holiday Scope
                       </Label>
-                      <div className="flex items-center space-x-2">
+
+                      <div className="flex items-center space-x-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5">
                         <Checkbox
                           id="is-global"
                           checked={isGlobalHoliday}
@@ -1229,22 +1394,22 @@ const DepartmentCalender = () => {
                         />
                         <Label
                           htmlFor="is-global"
-                          className="text-xs cursor-pointer"
+                          className="text-xs font-semibold text-slate-700 cursor-pointer w-full"
                         >
                           Apply to ALL Departments (Global)
                         </Label>
                       </div>
 
                       {!isGlobalHoliday && (
-                        <div className="space-y-2 pl-4 pt-2 border-l-2 border-blue-500">
-                          <Label className="text-xs text-gray-600">
+                        <div className="space-y-2 pl-3.5 pt-1 border-l-2 border-blue-500">
+                          <Label className="text-xs font-medium text-slate-600 block">
                             Select Applicable Departments:
                           </Label>
-                          <div className="max-h-36 overflow-y-auto space-y-2 border p-2 rounded bg-white">
+                          <div className="max-h-36 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 border border-slate-200/80 p-2.5 rounded-xl bg-slate-50/50">
                             {departments.map((dept) => (
                               <div
                                 key={dept._id}
-                                className="flex items-center space-x-2"
+                                className="flex items-center space-x-2 rounded-lg bg-white px-2.5 py-1.5 border border-slate-200/60"
                               >
                                 <Checkbox
                                   id={`link-dept-${dept._id}`}
@@ -1255,7 +1420,8 @@ const DepartmentCalender = () => {
                                 />
                                 <Label
                                   htmlFor={`link-dept-${dept._id}`}
-                                  className="text-xs cursor-pointer"
+                                  className="text-xs font-medium text-slate-700 cursor-pointer truncate w-full"
+                                  title={dept.name}
                                 >
                                   {dept.name}
                                 </Label>
@@ -1266,60 +1432,52 @@ const DepartmentCalender = () => {
                       )}
                     </div>
 
-                    <div className="items-center gap-4">
+                    <div className="space-y-1.5">
                       <Label
                         htmlFor="holiday-description"
-                        className="text-right pb-3"
+                        className="text-xs font-semibold text-slate-700"
                       >
-                        Description (Optional)
+                        Description{" "}
+                        <span className="text-slate-400 font-normal">
+                          (Optional)
+                        </span>
                       </Label>
                       <Input
                         id="holiday-description"
-                        placeholder="Description"
-                        className="col-span-3"
+                        placeholder="Brief note about this holiday"
+                        className="h-10 rounded-lg border-slate-200 focus-visible:ring-blue-500"
                         value={holidayDescription}
                         onChange={(e) => setHolidayDescription(e.target.value)}
                       />
                     </div>
                   </div>
-                  <DialogFooter>
+
+                  <DialogFooter className="rounded-b-2xl border-t border-slate-100 bg-slate-50/60 px-6 py-3.5 flex items-center justify-end gap-2">
                     <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setIsHolidayDialogOpen(false)}
+                      className="h-9 rounded-lg border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="button"
                       onClick={handleSubmitHoliday}
                       disabled={holidayStatus === "loading"}
-                      className="cursor-pointer"
+                      className="h-9 rounded-lg bg-blue-600 hover:bg-blue-700 text-xs font-semibold text-white px-5 cursor-pointer"
                     >
-                      {holidayStatus === "loading" ? "Saving..." : "Save"}
+                      {holidayStatus === "loading"
+                        ? "Saving..."
+                        : "Save Holiday"}
                     </Button>
                   </DialogFooter>
                 </DialogContent>
               </Dialog>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline">
-                    <Download className="mr-2 h-4 w-4" /> Export
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent>
-                  <DropdownMenuItem onClick={() => exportHolidays("csv")}>
-                    CSV
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => exportHolidays("xlsx")}>
-                    XLSX
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-              {canCreate && (
-                <Button
-                  variant="outline"
-                  onClick={() => setIsHolidayBulkUploadOpen(true)}
-                >
-                  <UploadCloud className="mr-2 h-4 w-4" /> Bulk Upload
-                </Button>
-              )}
             </div>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-4">
           <div className="flex flex-col md:flex-row gap-2 mb-4">
             <Input
               placeholder="Search by holiday name..."
@@ -1328,129 +1486,138 @@ const DepartmentCalender = () => {
               className="max-w-xs"
             />
           </div>
-          {holidayStatus === "loading" && holidays.length === 0 ? (
-            <p>Loading holidays...</p>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>DATE</TableHead>
-                  <TableHead>HOLIDAY NAME</TableHead>
-                  <TableHead>SCOPE</TableHead>
-                  <TableHead>APPLICABLE DEPARTMENTS</TableHead>
-                  <TableHead>DESCRIPTION</TableHead>
-                  {(canUpdate || canDelete) && (
-                    <TableHead className="text-right">Actions</TableHead>
-                  )}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {Array.isArray(holidays) && holidays.length > 0 ? (
-                  holidays.map((holiday) => (
-                    <TableRow key={holiday._id}>
-                      <TableCell>{formatDate2_0(holiday.date)}</TableCell>
-                      <TableCell className="font-medium">
-                        {holiday.name}
-                      </TableCell>
-                      <TableCell>
-                        {holiday.isGlobal ? (
-                          <Badge className="bg-green-100 text-green-800 border-green-200">
-                            <Globe className="w-3 h-3 mr-1" /> Global
-                          </Badge>
-                        ) : (
-                          <Badge className="bg-blue-100 text-blue-800 border-blue-200">
-                            <Building2 className="w-3 h-3 mr-1" /> Departmental
-                          </Badge>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {holiday.isGlobal ? (
-                          <span className="text-xs text-gray-500">
-                            All Departments
-                          </span>
-                        ) : (
-                          <div className="flex flex-wrap gap-1">
-                            {holiday.applicableDepartments?.map((dept) => (
-                              <Badge
-                                key={dept._id || dept}
-                                variant="outline"
-                                className="text-xs"
-                              >
-                                {dept.name || "Dept"}
-                              </Badge>
-                            ))}
-                          </div>
-                        )}
-                      </TableCell>
-                      <TableCell>{holiday.description || "-"}</TableCell>
-                      {(canUpdate || canDelete) && (
-                        <TableCell className="text-right">
-                          {canUpdate && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleEditHolidayClick(holiday)}
-                            >
-                              <FilePenLine className="h-4 w-4" />
-                            </Button>
-                          )}
-                          {canDelete && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleDeleteHoliday(holiday._id)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          )}
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell
-                      colSpan={6}
-                      className="h-24 text-center text-muted-foreground font-medium"
-                    >
-                      No holidays found
+
+          <Table
+            storageKey="holidays-table"
+            isLoading={holidayStatus === "loading"}
+            loadingText="Loading holidays..."
+            emptyMessage="No holidays found."
+          >
+            <TableHeader>
+              <TableRow>
+                <TableHead>Date</TableHead>
+                <TableHead>Holiday Name</TableHead>
+                <TableHead>Scope</TableHead>
+                <TableHead>Applicable Departments</TableHead>
+                <TableHead>Description</TableHead>
+                {(canUpdate || canDelete) && <TableHead>Actions</TableHead>}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {Array.isArray(holidays) && holidays.length > 0 ? (
+                holidays.map((holiday) => (
+                  <TableRow key={holiday._id}>
+                    <TableCell>{formatDate2_0(holiday.date)}</TableCell>
+                    <TableCell className="font-medium">
+                      {holiday.name}
                     </TableCell>
+                    <TableCell>
+                      {holiday.isGlobal ? (
+                        <Badge className="bg-green-100 text-green-800 border-green-200">
+                          <Globe className="w-3 h-3 mr-1" /> Global
+                        </Badge>
+                      ) : (
+                        <Badge className="bg-blue-100 text-blue-800 border-blue-200">
+                          <Building2 className="w-3 h-3 mr-1" /> Departmental
+                        </Badge>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {holiday.isGlobal ? (
+                        <span className="text-xs text-gray-500">
+                          All Departments
+                        </span>
+                      ) : (
+                        <div className="flex flex-wrap gap-1">
+                          {holiday.applicableDepartments?.map((dept) => (
+                            <Badge
+                              key={dept._id || dept}
+                              variant="outline"
+                              className="text-xs"
+                            >
+                              {dept.name || "Dept"}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                    </TableCell>
+                    <TableCell>{holiday.description || "-"}</TableCell>
+                    {(canUpdate || canDelete) && (
+                      <TableCell className="text-right">
+                        {canUpdate && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleEditHolidayClick(holiday)}
+                          >
+                            <FilePenLine className="h-4 w-4" />
+                          </Button>
+                        )}
+                        {canDelete && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleDeleteHoliday(holiday._id)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </TableCell>
+                    )}
                   </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          )}
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell
+                    colSpan={6}
+                    className="h-24 text-center text-muted-foreground font-medium"
+                  >
+                    No holidays found
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
         </CardContent>
         {holidays.length > 0 && (
           <CardFooter className="flex flex-col md:flex-row justify-between items-center mt-6 gap-4 border-t pt-6">
             <div className="flex items-center gap-2">
-              <span className="text-sm text-gray-600">Rows per page:</span>
-              <select
-                value={holidayLimit}
-                onChange={(e) => {
-                  setHolidayLimit(Number(e.target.value));
+              <span className="text-sm text-gray-600 whitespace-nowrap">
+                Rows per page:
+              </span>
+              <Select
+                value={String(holidayLimit)}
+                onValueChange={(val) => {
+                  setHolidayLimit(Number(val));
                   setHolidayPage(1);
                 }}
-                className="border border-gray-300 rounded px-3 py-1 text-sm"
                 disabled={holidayStatus === "loading"}
               >
-                <option value={5}>5</option>
-                <option value={10}>10</option>
-                <option value={20}>20</option>
-              </select>
+                <SelectTrigger className="w-[72px] h-8 bg-white">
+                  <SelectValue placeholder={holidayLimit} />
+                </SelectTrigger>
+                <SelectContent position="popper" side="top" sideOffset={4}>
+                  <SelectItem value="5">5</SelectItem>
+                  <SelectItem value="10">10</SelectItem>
+                  <SelectItem value="20">20</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
+
             <div className="flex items-center gap-2">
+              <span className="text-sm text-gray-700 font-medium mr-2">
+                Page <span className="font-bold">{holidayPage}</span> of{" "}
+                <span className="font-bold">{totalHolidayPages || 1}</span>
+              </span>
               <Button
                 onClick={() => setHolidayPage((p) => Math.max(1, p - 1))}
                 disabled={holidayPage === 1 || holidayStatus === "loading"}
                 variant="outline"
+                size="sm"
+                className="h-8"
               >
                 Previous
               </Button>
-              <span className="text-sm text-gray-700 font-medium">
-                Page <span className="font-bold">{holidayPage}</span> of{" "}
-                <span className="font-bold">{totalHolidayPages || 1}</span>
-              </span>
               <Button
                 onClick={() =>
                   setHolidayPage((p) => Math.min(totalHolidayPages, p + 1))
@@ -1460,6 +1627,8 @@ const DepartmentCalender = () => {
                   holidayStatus === "loading"
                 }
                 variant="outline"
+                size="sm"
+                className="h-8"
               >
                 Next
               </Button>
@@ -1745,15 +1914,27 @@ const DepartmentCalender = () => {
 
       {/* ── CARD 3: WORKING WEEK ──────────────────────────────────────────── */}
       {/* <Card className="shadow-lg">
-        <CardHeader>
-          <CardTitle className="text-lg font-semibold">
-            Global Working Week
-          </CardTitle>
-          <CardDescription>
-            Select the working days in a week for all departments.
-          </CardDescription>
+        <CardHeader className="border-b border-slate-200/80 bg-white/60 px-6 py-4">
+          <div className="flex items-center gap-3.5">
+            <div className="p-2.5 bg-indigo-600 text-white rounded-2xl shadow-md shadow-indigo-600/20">
+              <CalendarCheck className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <CardTitle className="text-lg font-bold tracking-tight text-slate-900">
+                  Global Working Week
+                </CardTitle>
+                <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 border border-blue-200/70">
+                  Default
+                </span>
+              </div>
+              <CardDescription className="text-xs text-slate-500 mt-0.5">
+                Select the working days in a week for all departments.
+              </CardDescription>
+            </div>
+          </div>
         </CardHeader>
-        <CardContent className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <CardContent className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4">
           {Object.keys(workingWeek).map((day) => (
             <div key={day} className="flex items-center space-x-2">
               <Checkbox
@@ -1768,13 +1949,24 @@ const DepartmentCalender = () => {
           ))}
         </CardContent>
         {(canUpdate || canCreate) && (
-          <CardFooter>
+          <CardFooter className="flex items-center justify-end border-t border-slate-200/80 bg-slate-50/60 px-6 py-3.5 rounded-b-xl">
             <Button
+              type="button"
               onClick={handleSubmitWorkingWeek}
               disabled={workingWeekStatus === "loading"}
-              className="cursor-pointer"
+              className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 active:scale-[0.99] transition-all cursor-pointer disabled:opacity-60"
             >
-              {workingWeekStatus === "loading" ? "Saving..." : "Save"}
+              {workingWeekStatus === "loading" ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>Saving...</span>
+                </>
+              ) : (
+                <>
+                  <Check className="h-3.5 w-3.5" />
+                  <span>Save Changes</span>
+                </>
+              )}
             </Button>
           </CardFooter>
         )}
@@ -1782,16 +1974,28 @@ const DepartmentCalender = () => {
 
       {/* ── CARD 4: SCHEDULE HOLIDAY TASK ─────────────────────────────────── */}
       {/* <Card className="shadow-lg">
-        <CardHeader>
-          <CardTitle className="text-lg font-semibold">
-            Schedule Holiday Task
-          </CardTitle>
-          <CardDescription>
-            Choose whether the holiday task should be scheduled before or after
-            the holiday.
-          </CardDescription>
+        <CardHeader className="border-b border-slate-200/80 bg-white/60 px-6 py-4">
+          <div className="flex items-center gap-3.5">
+            <div className="p-2.5 bg-indigo-600 text-white rounded-2xl shadow-md shadow-indigo-600/20">
+              <CalendarClock className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <CardTitle className="text-lg font-bold tracking-tight text-slate-900">
+                  Schedule Holiday Task
+                </CardTitle>
+                <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 border border-blue-200/70">
+                  Automation
+                </span>
+              </div>
+              <CardDescription className="text-xs text-slate-500 mt-0.5">
+                Choose whether the holiday task should be scheduled before or
+                after the holiday.
+              </CardDescription>
+            </div>
+          </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-4">
           <RadioGroup value={holidayAction} onValueChange={setHolidayAction}>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="BEFORE" id="before" />
@@ -1804,13 +2008,24 @@ const DepartmentCalender = () => {
           </RadioGroup>
         </CardContent>
         {(canUpdate || canCreate) && (
-          <CardFooter>
+          <CardFooter className="flex items-center justify-end border-t border-slate-200/80 bg-slate-50/60 px-6 py-3.5 rounded-b-xl">
             <Button
+              type="button"
               onClick={handleSaveScheduleHolidayTask}
               disabled={scheduleHolidayTaskStatus === "loading"}
-              className="cursor-pointer"
+              className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 active:scale-[0.99] transition-all cursor-pointer disabled:opacity-60"
             >
-              {scheduleHolidayTaskStatus === "loading" ? "Saving..." : "Save"}
+              {scheduleHolidayTaskStatus === "loading" ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>Saving...</span>
+                </>
+              ) : (
+                <>
+                  <Check className="h-3.5 w-3.5" />
+                  <span>Save Changes</span>
+                </>
+              )}
             </Button>
           </CardFooter>
         )}

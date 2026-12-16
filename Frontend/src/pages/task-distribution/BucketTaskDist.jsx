@@ -628,27 +628,25 @@ const TaskDistribution = () => {
     <div className="min-h-screen bg-[#f4f7fb] p-4 sm:p-6">
       <div className="space-y-6">
         {/* HERO HEADER */}
-        <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-500 p-6 sm:p-8 shadow-xl">
-          <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-white/10 blur-xl" />
-          <div className="pointer-events-none absolute bottom-0 right-1/3 h-32 w-32 rounded-full bg-cyan-300/15 blur-lg" />
-
-          <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div>
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-xs mb-3">
-                <Sparkles className="w-3.5 h-3.5 text-cyan-200" />
-                Smart Bucket Dispatch
+        <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700 px-5 py-4 shadow-sm">
+          <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-white/15 border border-white/20 rounded-xl backdrop-blur-xs shrink-0 flex items-center justify-center">
+                <Sparkles className="w-5 h-5 text-white" />
               </div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-                Task Bucket Distribution
-              </h1>
-              <p className="text-blue-100 mt-1.5 text-xs sm:text-sm max-w-2xl">
-                Pick undistributed task buckets, customize description &amp;
-                completion days live, and assign them to an employee.
-              </p>
+              <div>
+                <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+                  Task Bucket Distribution
+                </h1>
+                <p className="text-blue-100/90 mt-0.5 text-xs sm:text-sm">
+                  Pick undistributed task buckets, customize description &amp;
+                  completion days live, and assign them to an employee.
+                </p>
+              </div>
             </div>
 
             {/* 3-Step Visual Progress Pill */}
-            <div className="flex flex-wrap items-center gap-2 bg-white/15 backdrop-blur-md p-2.5 rounded-2xl border border-white/20 shrink-0">
+            <div className="flex flex-wrap items-center gap-1.5 bg-white/15 backdrop-blur-xs p-1.5 rounded-xl border border-white/20 shrink-0 self-start lg:self-auto">
               {[
                 { step: 1, label: "Select & Edit Buckets" },
                 { step: 2, label: "Find Employee" },
@@ -659,16 +657,16 @@ const TaskDistribution = () => {
                 return (
                   <React.Fragment key={s.step}>
                     <div
-                      className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                      className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${
                         isActive
-                          ? "bg-white text-indigo-700 shadow-sm"
+                          ? "bg-white text-indigo-700 shadow-2xs"
                           : isDone
                             ? "bg-emerald-400/25 text-white"
                             : "text-blue-100/80"
                       }`}
                     >
                       <span
-                        className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                        className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold ${
                           isActive
                             ? "bg-indigo-600 text-white"
                             : isDone
@@ -681,7 +679,7 @@ const TaskDistribution = () => {
                       <span>{s.label}</span>
                     </div>
                     {idx < 2 && (
-                      <ArrowRight className="w-3.5 h-3.5 text-blue-200/70 hidden sm:block" />
+                      <ArrowRight className="w-3 h-3 text-blue-200/70 hidden sm:block" />
                     )}
                   </React.Fragment>
                 );

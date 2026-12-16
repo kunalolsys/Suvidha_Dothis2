@@ -67,18 +67,20 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
   Pagination,
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "./ui/index.jsx";
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "../components/ui/table";
 import { getDueStatus } from "../lib/utilFunctions.js";
 import dayjs from "dayjs";
 import { useDebounce } from "../lib/debounce.js";
@@ -177,6 +179,147 @@ const AttachmentTab = ({ editFileList, setEditFileList, handleRemove }) => {
   );
 };
 
+// --- Compact Horizontal Action Buttons ---
+const DashboardTaskActions = ({
+  task,
+  isRecurring = false,
+  canUpdate,
+  canDelete,
+  currentUser,
+  assignedByUser,
+  assignedToUser,
+  onEdit,
+  onChecklist,
+  onToggleComplete,
+  onReassign,
+  onDelete,
+}) => {
+  const canReassign =
+    canUpdate &&
+    currentUser &&
+    (currentUser.role?.name === "Admin" ||
+      currentUser.role === "Admin" ||
+      currentUser._id === (task.createdBy?._id || task.createdBy));
+
+  return (
+    <TooltipProvider>
+      <div className="flex items-center justify-end gap-1 flex-nowrap whitespace-nowrap">
+        {canUpdate && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 text-blue-600 hover:bg-blue-50"
+                onClick={() => onEdit(task)}
+                disabled={
+                  !isRecurring &&
+                  (task.status === "Completed" || Boolean(task?.recurringRefId))
+                }
+              >
+                <FilePenLine className="h-3.5 w-3.5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>Edit Task</p>
+            </TooltipContent>
+          </Tooltip>
+        )}
+
+        {canUpdate && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 text-gray-600 hover:bg-gray-100"
+                onClick={() => onChecklist(task)}
+                disabled={
+                  task.status === "Completed" ||
+                  !task.checklist ||
+                  task.checklist.length === 0
+                }
+              >
+                <ClipboardList className="h-3.5 w-3.5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>View Checklist</p>
+            </TooltipContent>
+          </Tooltip>
+        )}
+
+        {canUpdate && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 text-green-600 hover:bg-green-50"
+                onClick={() => onToggleComplete(task)}
+                disabled={
+                  task.status === "Completed" ||
+                  task.status === "Upcoming" ||
+                  (task.checklist && task.checklist.length > 0)
+                }
+              >
+                <CheckCircle className="h-3.5 w-3.5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>Mark as Complete</p>
+            </TooltipContent>
+          </Tooltip>
+        )}
+
+        {canReassign && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                disabled={
+                  assignedByUser?._id === assignedToUser?._id ||
+                  task.status === "Completed"
+                }
+                className="h-7 w-7 text-indigo-600 hover:bg-indigo-50"
+                onClick={() => onReassign(task)}
+              >
+                <Users className="h-3.5 w-3.5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>Re-assign User</p>
+            </TooltipContent>
+          </Tooltip>
+        )}
+
+        {canDelete && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                disabled={
+                  currentUser?.role &&
+                  !["Owner", "Admin"].includes(currentUser.role.name)
+                }
+                size="icon"
+                className="h-7 w-7 text-red-600 hover:bg-red-50"
+                onClick={() => onDelete(task)}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>Delete Task</p>
+            </TooltipContent>
+          </Tooltip>
+        )}
+      </div>
+    </TooltipProvider>
+  );
+};
+
 const TaskTable = ({
   allTasks = [],
   totalTasks = 0,
@@ -207,7 +350,7 @@ const TaskTable = ({
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
   const debouncedSearch = useDebounce(searchTerm, 400);
-  // 1. Add this helper inside TaskTable (right below your useEffect)
+
   const triggerRefresh = (
     overridePage = currentPage,
     overrideLimit = itemsPerPage,
@@ -223,7 +366,7 @@ const TaskTable = ({
         activeTabForExport === "one-time" ? "DelegationTask" : "RecurringTask",
     });
   };
-  // Trigger Backend Fetch whenever Filters / Pagination change[cite: 1]
+
   useEffect(() => {
     triggerRefresh();
   }, [
@@ -398,7 +541,7 @@ const TaskTable = ({
         return (
           <Badge
             variant="outline"
-            className="text-green-600 border-green-200 bg-green-50 text-sm"
+            className="text-green-600 border-green-200 bg-green-50 text-xs font-medium"
           >
             Completed
           </Badge>
@@ -407,7 +550,7 @@ const TaskTable = ({
         return (
           <Badge
             variant="outline"
-            className="text-yellow-600 border-yellow-200 bg-yellow-50 text-sm"
+            className="text-yellow-600 border-yellow-200 bg-yellow-50 text-xs font-medium"
           >
             Pending
           </Badge>
@@ -416,14 +559,14 @@ const TaskTable = ({
         return (
           <Badge
             variant="outline"
-            className="text-red-600 border-red-200 bg-red-50 text-sm"
+            className="text-red-600 border-red-200 bg-red-50 text-xs font-medium"
           >
             Delayed
           </Badge>
         );
       default:
         return (
-          <Badge variant="outline" className="text-sm capitalize">
+          <Badge variant="outline" className="text-xs font-medium capitalize">
             {s}
           </Badge>
         );
@@ -731,6 +874,7 @@ const TaskTable = ({
     await handleToggleComplete(selectedTaskForChecklist);
     setIsChecklistDialogOpen(false);
   };
+
   const handleExport = async () => {
     try {
       const response = await api.post(
@@ -789,6 +933,7 @@ const TaskTable = ({
     setUploadedAttachmentNames([]);
     setIsImportDialogOpen(true);
   };
+
   const templates = {
     delegation: {
       name: "Delegation Task",
@@ -992,6 +1137,7 @@ const TaskTable = ({
       setIsImporting(false);
     }
   };
+
   const handleImport = async () => {
     if (!uploadFile) {
       toast.error("Please upload a file first!");
@@ -1040,8 +1186,9 @@ const TaskTable = ({
     { key: "dueDate", label: "Due Date", visible: true },
     { key: "delay", label: "Time Left", visible: true },
     { key: "status", label: "Status", visible: true },
-    { key: "action", label: "Action", visible: true },
+    { key: "action", label: "Actions", visible: true },
   ];
+
   const recurringDefaultColumns = [
     { key: "sr", label: "Sr.", visible: true },
     { key: "taskId", label: "Task ID", visible: true },
@@ -1056,7 +1203,7 @@ const TaskTable = ({
     { key: "assignedTo", label: "Assigned To", visible: true },
     { key: "department", label: "Department", visible: true },
     { key: "status", label: "Status", visible: true },
-    { key: "action", label: "Action", visible: true },
+    { key: "action", label: "Actions", visible: true },
   ];
 
   const [columns, setColumns] = useState(() => {
@@ -1074,7 +1221,6 @@ const TaskTable = ({
     );
     if (hasMonthlySchedule) return parsed;
 
-    // Purane saved columns mein frequency ke baad monthlySchedule inject karein
     const freqIdx = parsed.findIndex((col) => col.key === "frequency");
     const updated = [...parsed];
     updated.splice(freqIdx + 1, 0, {
@@ -1088,7 +1234,11 @@ const TaskTable = ({
   const activeColumns = useMemo(() => {
     return columns.map((col) => {
       if (col.key === "action") {
-        return { ...col, visible: col.visible && (canUpdate || canDelete) };
+        return {
+          ...col,
+          label: "Actions",
+          visible: col.visible && (canUpdate || canDelete),
+        };
       }
       return col;
     });
@@ -1097,7 +1247,11 @@ const TaskTable = ({
   const activeRecurringColumns = useMemo(() => {
     return recurringColumns.map((col) => {
       if (col.key === "action") {
-        return { ...col, visible: col.visible && (canUpdate || canDelete) };
+        return {
+          ...col,
+          label: "Actions",
+          visible: col.visible && (canUpdate || canDelete),
+        };
       }
       return col;
     });
@@ -1315,6 +1469,16 @@ const TaskTable = ({
     });
   };
 
+  const visibleOneTimeCols = useMemo(
+    () => activeColumns.filter((col) => col.visible),
+    [activeColumns],
+  );
+
+  const visibleRecurringCols = useMemo(
+    () => activeRecurringColumns.filter((col) => col.visible),
+    [activeRecurringColumns],
+  );
+
   return (
     <Card className="m-4 shadow-xl bg-white/80 border-0 group">
       <CardHeader className="border-b border-gray-200/50">
@@ -1342,678 +1506,527 @@ const TaskTable = ({
           defaultValue="one-time"
           onValueChange={(val) => {
             setActiveTabForExport(val);
+            setSelectedOneTimeTaskIds([]);
+            setSelectedRecurringTaskIds([]);
             setCurrentPage(1);
+            if (val === "one-time") {
+              setSelectedFilterFreq("all");
+            }
           }}
         >
-          <div className="flex flex-col md:flex-row justify-between items-center mb-4">
-            <TabsList className="bg-gray-100/50">
-              <TabsTrigger value="one-time">One-time Tasks</TabsTrigger>
-              <TabsTrigger value="recurrence">Recurring Tasks</TabsTrigger>
-            </TabsList>
-            <div className="flex gap-2 mt-4 md:mt-0">
-              <Button variant="outline" onClick={handleExport}>
-                <Download className="mr-2 h-4 w-4" /> Export Tasks
-              </Button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button>
-                    <UploadCloud className="mr-2 h-4 w-8" /> Import Tasks
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent>
-                  <DropdownMenuItem
-                    onClick={() => openImportDialog("delegation")}
-                  >
-                    Delegation Task
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => openImportDialog("recurring")}
-                  >
-                    Recurring Task
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => openImportDialog("dependent")}
-                  >
-                    Dependent Task
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          </div>
+          {/* Unified Toolbar: Tabs + Export/Import + Filters */}
+          <div className="mb-3 rounded-xl border border-slate-200/90 bg-white shadow-2xs overflow-visible">
+            {/* Top Row: Segmented Tabs + Export/Import Actions */}
+            <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 px-3.5 py-2.5 border-b border-slate-100 bg-slate-50/60 rounded-t-xl">
+              <TabsList className="inline-flex h-9 items-center rounded-lg bg-slate-200/70 p-1 text-slate-600">
+                <TabsTrigger
+                  value="one-time"
+                  className="rounded-md px-3.5 py-1 text-xs font-semibold transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-2xs cursor-pointer"
+                >
+                  One-time Tasks
+                </TabsTrigger>
+                <TabsTrigger
+                  value="recurrence"
+                  className="rounded-md px-3.5 py-1 text-xs font-semibold transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-2xs cursor-pointer"
+                >
+                  Recurring Tasks
+                </TabsTrigger>
+              </TabsList>
 
-          {/* Filters Bar */}
-          <div className="flex gap-3 mb-4">
-            <div className="relative flex-1">
-              <AntdInput
-                value={searchTerm}
-                onChange={(e) => {
-                  setSearchTerm(e.target.value);
-                  setCurrentPage(1);
-                }}
-                placeholder="Search by title or description..."
-                prefix={<SearchOutlined style={{ color: "#94a3b8" }} />}
-                allowClear
-                size="large"
-                style={{ borderRadius: 12 }}
-              />
-            </div>
-            {/* User Filter */}
-            <AntdSelect
-              showSearch
-              value={selectedFilterUser}
-              onChange={(val) => {
-                setSelectedFilterUser(val);
-                setCurrentPage(1);
-              }}
-              placeholder="Filter by User"
-              style={{ width: 180, height: "40px" }}
-              optionFilterProp="label"
-              filterOption={(input, option) =>
-                (option?.searchLabel ?? "")
-                  .toLowerCase()
-                  .includes(input.toLowerCase())
-              }
-              options={[
-                {
-                  value: "all",
-                  label: (
-                    <span
-                      style={{ display: "flex", alignItems: "center", gap: 6 }}
+              <div className="flex items-center gap-2 shrink-0">
+                <Button
+                  variant="outline"
+                  onClick={handleExport}
+                  className="h-9 px-3 rounded-lg border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-2xs cursor-pointer"
+                >
+                  <Download className="mr-1.5 h-3.5 w-3.5 text-slate-500" />
+                  Export Tasks
+                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button className="h-9 px-3.5 rounded-lg bg-slate-900 hover:bg-indigo-600 text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer">
+                      <UploadCloud className="mr-1.5 h-3.5 w-3.5" />
+                      Import Tasks
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="rounded-xl">
+                    <DropdownMenuItem
+                      onClick={() => openImportDialog("delegation")}
+                      className="text-xs cursor-pointer"
                     >
-                      <Users size={14} style={{ opacity: 0.5 }} />
-                      All Users
-                    </span>
-                  ),
-                  searchLabel: "All Users",
-                },
-                ...users.map((user) => ({
-                  value: user._id,
-                  label: user.name,
-                  searchLabel: user.name,
-                })),
-              ]}
-            />
-            {/* Status Filter */}
-            <Select
-              value={selectedFilterStatus}
-              onValueChange={(val) => {
-                setSelectedFilterStatus(val);
-                setCurrentPage(1);
-              }}
-            >
-              <SelectTrigger className="w-full md:w-[180px]">
-                <SelectValue placeholder="Filter by Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">
-                  <ListTodo className="w-4 h-4 mr-2 opacity-50" />
-                  All Status
-                </SelectItem>
-                <SelectItem value="pending">Pending</SelectItem>
-                <SelectItem value="completed">Completed</SelectItem>
-                <SelectItem value="delayed">Delayed</SelectItem>
-              </SelectContent>
-            </Select>
-            {activeTabForExport != "one-time" && (
-              <Select
-                value={selectedFilterFreq}
-                onValueChange={(val) => {
-                  setSelectedFilterFreq(val);
-                  setCurrentPage(1);
-                }}
-              >
-                <SelectTrigger className="w-full md:w-[180px]">
-                  <SelectValue placeholder="Filter by Frequency" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">
-                    <ListTodo className="w-4 h-4 mr-2 opacity-50" />
-                    All Frequencies
-                  </SelectItem>
-                  <SelectItem value="Daily">Daily</SelectItem>
-                  <SelectItem value="Weekly">Weekly</SelectItem>
-                  <SelectItem value="Bi-weekly">Bi-weekly</SelectItem>
-                  <SelectItem value="Fortnightly">Fortnightly</SelectItem>
-                  <SelectItem value="Monthly">Monthly</SelectItem>
-                  <SelectItem value="Quarterly">Quarterly</SelectItem>
-                  <SelectItem value="Half Yearly">Half Yearly</SelectItem>
-                  <SelectItem value="Yearly">Yearly</SelectItem>
-                </SelectContent>
-              </Select>
-            )}
-            {/* Column Visibility Menus */}
-            {activeTabForExport === "one-time" ? (
-              <Dropdown
-                popupRender={() =>
-                  renderColumnMenu({
-                    title: "One Time Columns",
-                    columnsData: columns,
-                    setColumnsData: setColumns,
-                  })
-                }
-                trigger={["click"]}
-                placement="bottomRight"
-              >
-                <AntdBTN
-                  className="h-10 rounded-xl border-gray-200 shadow-sm"
-                  icon={<SettingOutlined />}
-                  size="large"
-                />
-              </Dropdown>
-            ) : (
-              <Dropdown
-                popupRender={() =>
-                  renderColumnMenu({
-                    title: "Recurring Columns",
-                    columnsData: recurringColumns,
-                    setColumnsData: setRecurringColumns,
-                  })
-                }
-                trigger={["click"]}
-                placement="bottomRight"
-              >
-                <AntdBTN
-                  className="h-10 rounded-xl border-gray-200 shadow-sm"
-                  icon={<SettingOutlined />}
-                  size="large"
-                />
-              </Dropdown>
-            )}
+                      Delegation Task
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => openImportDialog("recurring")}
+                      className="text-xs cursor-pointer"
+                    >
+                      Recurring Task
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => openImportDialog("dependent")}
+                      className="text-xs cursor-pointer"
+                    >
+                      Dependent Task
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            </div>
 
-            {canDelete && (
-              <div className="flex items-center justify-between">
+            {/* Bottom Row: Single-Line Search & Filters Bar */}
+            <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 p-3 bg-gradient-to-b from-slate-50/40 to-white rounded-b-xl">
+              {/* Search Input */}
+              <div className="relative flex-1 min-w-[200px]">
+                <AntdInput
+                  value={searchTerm}
+                  onChange={(e) => {
+                    setSearchTerm(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  placeholder="Search by title or description..."
+                  prefix={<SearchOutlined style={{ color: "#94a3b8" }} />}
+                  allowClear
+                  className="!h-9 !rounded-lg !border-slate-200 !text-xs shadow-2xs hover:!border-slate-300"
+                />
+              </div>
+
+              {/* Filter Controls */}
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+                {/* User Filter */}
+                <AntdSelect
+                  showSearch
+                  value={selectedFilterUser}
+                  onChange={(val) => {
+                    setSelectedFilterUser(val);
+                    setCurrentPage(1);
+                  }}
+                  placeholder="Filter by User"
+                  className="w-[165px] !text-xs"
+                  style={{ height: "36px" }}
+                  optionFilterProp="label"
+                  filterOption={(input, option) =>
+                    (option?.searchLabel ?? "")
+                      .toLowerCase()
+                      .includes(input.toLowerCase())
+                  }
+                  options={[
+                    {
+                      value: "all",
+                      label: (
+                        <span className="inline-flex items-center gap-1.5 text-xs">
+                          <Users size={13} className="opacity-50" />
+                          All Users
+                        </span>
+                      ),
+                      searchLabel: "All Users",
+                    },
+                    ...users.map((user) => ({
+                      value: user._id,
+                      label: user.name,
+                      searchLabel: user.name,
+                    })),
+                  ]}
+                />
+
+                {/* Status Filter */}
+                <Select
+                  value={selectedFilterStatus}
+                  onValueChange={(val) => {
+                    setSelectedFilterStatus(val);
+                    setCurrentPage(1);
+                  }}
+                >
+                  <SelectTrigger className="h-9 w-[145px] rounded-lg border-slate-200 bg-white text-xs font-medium text-slate-700 shadow-2xs hover:border-slate-300 focus:ring-2 focus:ring-indigo-500/15">
+                    <SelectValue placeholder="Filter by Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all" className="text-xs">
+                      <span className="inline-flex items-center gap-1.5">
+                        <ListTodo className="w-3.5 h-3.5 opacity-50" />
+                        All Status
+                      </span>
+                    </SelectItem>
+                    <SelectItem value="pending" className="text-xs">
+                      Pending
+                    </SelectItem>
+                    <SelectItem value="completed" className="text-xs">
+                      Completed
+                    </SelectItem>
+                    <SelectItem value="delayed" className="text-xs">
+                      Delayed
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+
+                {/* Frequency Filter */}
+                {activeTabForExport !== "one-time" && (
+                  <Select
+                    value={selectedFilterFreq}
+                    onValueChange={(val) => {
+                      setSelectedFilterFreq(val);
+                      setCurrentPage(1);
+                    }}
+                  >
+                    <SelectTrigger className="h-9 w-[150px] rounded-lg border-slate-200 bg-white text-xs font-medium text-slate-700 shadow-2xs hover:border-slate-300 focus:ring-2 focus:ring-indigo-500/15">
+                      <SelectValue placeholder="Filter by Frequency" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all" className="text-xs">
+                        <span className="inline-flex items-center gap-1.5">
+                          <ListTodo className="w-3.5 h-3.5 opacity-50" />
+                          All Frequencies
+                        </span>
+                      </SelectItem>
+                      <SelectItem value="Daily" className="text-xs">
+                        Daily
+                      </SelectItem>
+                      <SelectItem value="Weekly" className="text-xs">
+                        Weekly
+                      </SelectItem>
+                      <SelectItem value="Bi-weekly" className="text-xs">
+                        Bi-weekly
+                      </SelectItem>
+                      <SelectItem value="Fortnightly" className="text-xs">
+                        Fortnightly
+                      </SelectItem>
+                      <SelectItem value="Monthly" className="text-xs">
+                        Monthly
+                      </SelectItem>
+                      <SelectItem value="Quarterly" className="text-xs">
+                        Quarterly
+                      </SelectItem>
+                      <SelectItem value="Half Yearly" className="text-xs">
+                        Half Yearly
+                      </SelectItem>
+                      <SelectItem value="Yearly" className="text-xs">
+                        Yearly
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+
+                {/* Column Visibility Menus */}
                 {activeTabForExport === "one-time" ? (
-                  <Button
-                    variant="destructive"
-                    disabled={selectedOneTimeTaskIds.length === 0}
-                    onClick={handleDeleteMultipleTasks}
+                  <Dropdown
+                    popupRender={() =>
+                      renderColumnMenu({
+                        title: "One Time Columns",
+                        columnsData: columns,
+                        setColumnsData: setColumns,
+                      })
+                    }
+                    trigger={["click"]}
+                    placement="bottomRight"
                   >
-                    <Trash2 className="w-4 h-4 mr-2" />
-                    Delete Selected
-                  </Button>
+                    <AntdBTN
+                      className="!h-9 !w-9 !rounded-lg !border-slate-200 shadow-2xs flex items-center justify-center"
+                      icon={<SettingOutlined />}
+                    />
+                  </Dropdown>
                 ) : (
-                  <Button
-                    variant="destructive"
-                    disabled={selectedRecurringTaskIds.length === 0}
-                    onClick={handleDeleteMultipleRecurringTasks}
+                  <Dropdown
+                    popupRender={() =>
+                      renderColumnMenu({
+                        title: "Recurring Columns",
+                        columnsData: recurringColumns,
+                        setColumnsData: setRecurringColumns,
+                      })
+                    }
+                    trigger={["click"]}
+                    placement="bottomRight"
                   >
-                    <Trash2 className="w-4 h-4 mr-2" />
-                    Delete Selected
-                  </Button>
+                    <AntdBTN
+                      className="!h-9 !w-9 !rounded-lg !border-slate-200 shadow-2xs flex items-center justify-center"
+                      icon={<SettingOutlined />}
+                    />
+                  </Dropdown>
+                )}
+
+                {/* Bulk Delete Action */}
+                {canDelete && (
+                  <div className="shrink-0">
+                    {activeTabForExport === "one-time" ? (
+                      <Button
+                        variant="destructive"
+                        className="h-9 px-3 rounded-lg text-xs font-semibold shadow-2xs"
+                        disabled={selectedOneTimeTaskIds.length === 0}
+                        onClick={handleDeleteMultipleTasks}
+                      >
+                        <Trash2 className="w-3.5 h-3.5 mr-1.5" />
+                        Delete Selected
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="destructive"
+                        className="h-9 px-3 rounded-lg text-xs font-semibold shadow-2xs"
+                        disabled={selectedRecurringTaskIds.length === 0}
+                        onClick={handleDeleteMultipleRecurringTasks}
+                      >
+                        <Trash2 className="w-3.5 h-3.5 mr-1.5" />
+                        Delete Selected
+                      </Button>
+                    )}
+                  </div>
                 )}
               </div>
-            )}
+            </div>
           </div>
 
           {/* ONE TIME TASKS TAB */}
-          <TabsContent value="one-time">
-            {(() => {
-              const getColWidthClass = (key) => {
-                switch (key) {
-                  case "sr":
-                    return "w-[65px] min-w-[65px] whitespace-nowrap";
-                  case "taskId":
-                    return "w-[110px] min-w-[110px] whitespace-nowrap";
-                  case "title":
-                    return "min-w-[210px] max-w-[260px]";
-                  case "description":
-                    return "min-w-[230px] max-w-[280px]";
-                  case "assignedBy":
-                  case "assignedTo":
-                    return "min-w-[155px] whitespace-nowrap";
-                  case "department":
-                    return "min-w-[140px] whitespace-nowrap";
-                  case "recurringId":
-                    return "w-[120px] min-w-[120px] whitespace-nowrap text-center";
-                  case "startDate":
-                  case "dueDate":
-                    return "min-w-[135px] whitespace-nowrap";
-                  case "delay":
-                    return "min-w-[165px] whitespace-nowrap";
-                  case "status":
-                    return "w-[125px] min-w-[125px] whitespace-nowrap";
-                  case "action":
-                    return "w-[140px] min-w-[140px] whitespace-nowrap";
-                  default:
-                    return "min-w-[130px] whitespace-nowrap";
-                }
-              };
-
-              return (
-                <div className="w-full rounded-lg border overflow-x-auto bg-white">
-                  <Table className="min-w-[1650px] w-full">
-                    <TableHeader className="bg-gray-50">
-                      <TableRow>
-                        {canDelete && (
-                          <TableHead className="w-[50px] min-w-[50px] whitespace-nowrap">
-                            <Checkbox
-                              checked={
-                                allTasks.length > 0 &&
-                                allTasks.every((t) =>
-                                  selectedOneTimeTaskIds.includes(t._id),
-                                )
-                              }
-                              onChange={handleSelectAllOneTimeTasks}
-                            />
-                          </TableHead>
-                        )}
-                        {activeColumns
-                          .filter((col) => col.visible)
-                          .map((col) => (
-                            <TableHead
-                              key={col.key}
-                              className={getColWidthClass(col.key)}
-                            >
-                              {col.label}
-                            </TableHead>
-                          ))}
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {!tasksLoading &&
-                        allTasks.length > 0 &&
-                        allTasks.map((task, i) => {
-                          const assignedByUser = allUsers.find(
-                            (u) =>
-                              String(u._id) === String(task.assignedBy?._id),
-                          );
-                          const assignedToUser = allUsers.find(
-                            (u) =>
-                              String(u._id) === String(task.assignedTo?._id),
-                          );
-
-                          return (
-                            <TableRow
-                              key={task._id || i}
-                              className="hover:bg-slate-50"
-                            >
-                              {canDelete && (
-                                <TableCell className="w-[50px] min-w-[50px] whitespace-nowrap">
-                                  <Checkbox
-                                    checked={selectedOneTimeTaskIds.includes(
-                                      task._id,
-                                    )}
-                                    onChange={() =>
-                                      toggleOneTaskSelection(task._id)
-                                    }
-                                  />
-                                </TableCell>
-                              )}
-                              {columns.find((c) => c.key === "sr")?.visible && (
-                                <TableCell className={getColWidthClass("sr")}>
-                                  {(currentPage - 1) * itemsPerPage + i + 1}
-                                </TableCell>
-                              )}
-                              {columns.find((c) => c.key === "taskId")
-                                ?.visible && (
-                                <TableCell
-                                  className={`font-medium ${getColWidthClass("taskId")}`}
-                                >
-                                  {task.TaskId || "-"}
-                                </TableCell>
-                              )}
-                              {columns.find((c) => c.key === "title")
-                                ?.visible && (
-                                <TableCell
-                                  className={`font-medium ${getColWidthClass("title")}`}
-                                >
-                                  {task.title ? (
-                                    <Tooltip>
-                                      <TooltipTrigger asChild>
-                                        <span className="truncate max-w-[230px] inline-block align-middle cursor-default">
-                                          {task.title}
-                                        </span>
-                                      </TooltipTrigger>
-                                      <TooltipContent className="max-w-xs break-words whitespace-pre-wrap">
-                                        <p>{task.title}</p>
-                                      </TooltipContent>
-                                    </Tooltip>
-                                  ) : (
-                                    <span className="text-gray-400 text-sm">
-                                      -
-                                    </span>
-                                  )}
-                                </TableCell>
-                              )}
-                              {columns.find((c) => c.key === "description")
-                                ?.visible && (
-                                <TableCell
-                                  className={getColWidthClass("description")}
-                                >
-                                  {task.description ? (
-                                    <Tooltip>
-                                      <TooltipTrigger asChild>
-                                        <p className="max-w-[250px] truncate text-sm text-gray-700 cursor-default">
-                                          {task.description}
-                                        </p>
-                                      </TooltipTrigger>
-                                      <TooltipContent className="max-w-xs break-words whitespace-pre-wrap">
-                                        <p>{task.description}</p>
-                                      </TooltipContent>
-                                    </Tooltip>
-                                  ) : (
-                                    <span className="text-gray-400 text-sm">
-                                      -
-                                    </span>
-                                  )}
-                                </TableCell>
-                              )}
-                              {columns.find((c) => c.key === "assignedBy")
-                                ?.visible && (
-                                <TableCell
-                                  className={getColWidthClass("assignedBy")}
-                                >
-                                  <span className="text-sm font-medium text-gray-900">
-                                    {task.assignedBy?.name || "-"}
-                                  </span>
-                                </TableCell>
-                              )}
-                              {columns.find((c) => c.key === "assignedTo")
-                                ?.visible && (
-                                <TableCell
-                                  className={getColWidthClass("assignedTo")}
-                                >
-                                  <span className="text-sm font-medium text-gray-900">
-                                    {task.assignedTo?.name || "-"}
-                                  </span>
-                                </TableCell>
-                              )}
-                              {columns.find((c) => c.key === "department")
-                                ?.visible && (
-                                <TableCell
-                                  className={getColWidthClass("department")}
-                                >
-                                  {task.departmentOfAssignToUser?.name || "-"}
-                                </TableCell>
-                              )}
-                              {columns.find((c) => c.key === "recurringId")
-                                ?.visible && (
-                                <TableCell
-                                  className={getColWidthClass("recurringId")}
-                                >
-                                  {task.recurringRefId || "-"}
-                                </TableCell>
-                              )}
-                              {columns.find((c) => c.key === "startDate")
-                                ?.visible && (
-                                <TableCell
-                                  className={getColWidthClass("startDate")}
-                                >
-                                  {task.startDate
-                                    ? format(
-                                        new Date(task.startDate),
-                                        "dd MMM yyyy",
-                                      )
-                                    : "-"}
-                                </TableCell>
-                              )}
-                              {columns.find((c) => c.key === "dueDate")
-                                ?.visible && (
-                                <TableCell
-                                  className={getColWidthClass("dueDate")}
-                                >
-                                  {task.dueDate
-                                    ? format(
-                                        new Date(task.dueDate),
-                                        "dd MMM yyyy",
-                                      )
-                                    : "-"}
-                                </TableCell>
-                              )}
-                              {columns.find((c) => c.key === "delay")
-                                ?.visible && (
-                                <TableCell
-                                  className={getColWidthClass("delay")}
-                                >
-                                  {(() => {
-                                    if (
-                                      [
-                                        "Completed",
-                                        "Stopped",
-                                        "Not Done",
-                                      ].includes(task.status)
-                                    ) {
-                                      return (
-                                        <span className="text-gray-400 text-xs font-medium">
-                                          —
-                                        </span>
-                                      );
-                                    }
-                                    const dueStatus = getDueStatus(
-                                      task.dueDate || task.plannedDueDate,
-                                    );
-                                    if (!dueStatus)
-                                      return (
-                                        <span className="text-gray-400 text-xs font-medium">
-                                          —
-                                        </span>
-                                      );
-
-                                    const isOverdue =
-                                      dueStatus.type === "overdue";
-                                    const isToday = dueStatus.type === "today";
-
-                                    return (
-                                      <div
-                                        className={`relative inline-flex items-center overflow-hidden rounded-lg border bg-white px-3 py-2 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg ${
-                                          isOverdue
-                                            ? "border-l-4 border-l-red-500 bg-red-50/20"
-                                            : isToday
-                                              ? "border-l-4 border-l-amber-500 bg-amber-50/20"
-                                              : "border-l-4 border-l-emerald-500"
-                                        }`}
-                                      >
-                                        <div className="mr-3 relative flex h-3 w-3 items-center justify-center shrink-0">
-                                          <span
-                                            className={`absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                                              isOverdue
-                                                ? "bg-red-500 animate-ping"
-                                                : isToday
-                                                  ? "bg-amber-500 animate-ping"
-                                                  : "bg-emerald-500 animate-ping"
-                                            }`}
-                                          />
-                                          <span
-                                            className={`relative inline-flex h-3 w-3 rounded-full ${
-                                              isOverdue
-                                                ? "bg-red-500"
-                                                : isToday
-                                                  ? "bg-amber-500"
-                                                  : "bg-emerald-500"
-                                            }`}
-                                          />
-                                        </div>
-                                        <div>
-                                          <p
-                                            className={`text-xs font-semibold whitespace-nowrap ${
-                                              isOverdue
-                                                ? "text-red-700"
-                                                : isToday
-                                                  ? "text-amber-700"
-                                                  : "text-emerald-700"
-                                            }`}
-                                          >
-                                            {dueStatus.label}
-                                          </p>
-                                          <p className="text-[11px] text-muted-foreground whitespace-nowrap">
-                                            {dueStatus.text}
-                                          </p>
-                                        </div>
-                                      </div>
-                                    );
-                                  })()}
-                                </TableCell>
-                              )}
-                              {columns.find((c) => c.key === "status")
-                                ?.visible && (
-                                <TableCell
-                                  className={getColWidthClass("status")}
-                                >
-                                  {getStatusBadge(task.status)}
-                                </TableCell>
-                              )}
-                              {columns.find((c) => c.key === "action")
-                                ?.visible &&
-                                (canUpdate || canDelete) && (
-                                  <TableCell
-                                    className={getColWidthClass("action")}
-                                  >
-                                    <div className="grid grid-cols-3 gap-1 w-fit items-center">
-                                      <TooltipProvider>
-                                        {canUpdate && (
-                                          <Tooltip>
-                                            <TooltipTrigger asChild>
-                                              <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                className="h-8 w-8 text-blue-600 hover:bg-blue-50"
-                                                onClick={() =>
-                                                  handleEditClick(task)
-                                                }
-                                                disabled={
-                                                  task.status === "Completed" ||
-                                                  task?.recurringRefId
-                                                }
-                                              >
-                                                <FilePenLine className="h-4 w-4" />
-                                              </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                              <p>Edit Task</p>
-                                            </TooltipContent>
-                                          </Tooltip>
-                                        )}
-
-                                        {canUpdate && (
-                                          <Tooltip>
-                                            <TooltipTrigger asChild>
-                                              <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                className="h-8 w-8 text-gray-600 hover:bg-gray-50"
-                                                onClick={() =>
-                                                  handleChecklistClick(task)
-                                                }
-                                                disabled={
-                                                  task.status === "Completed" ||
-                                                  !task.checklist ||
-                                                  task.checklist.length === 0
-                                                }
-                                              >
-                                                <ClipboardList className="h-4 w-4" />
-                                              </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                              <p>View Checklist</p>
-                                            </TooltipContent>
-                                          </Tooltip>
-                                        )}
-
-                                        {canUpdate && (
-                                          <Tooltip>
-                                            <TooltipTrigger asChild>
-                                              <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                className="h-8 w-8 text-green-600 hover:bg-green-50"
-                                                onClick={() =>
-                                                  handleToggleComplete(task)
-                                                }
-                                                disabled={
-                                                  task.status === "Completed" ||
-                                                  task.status === "Upcoming" ||
-                                                  (task.checklist &&
-                                                    task.checklist.length > 0)
-                                                }
-                                              >
-                                                <CheckCircle className="h-4 w-4" />
-                                              </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                              <p>Mark as Complete</p>
-                                            </TooltipContent>
-                                          </Tooltip>
-                                        )}
-
-                                        {canUpdate &&
-                                          currentUser &&
-                                          (currentUser.role?.name === "Admin" ||
-                                            currentUser.role === "Admin" ||
-                                            currentUser._id ===
-                                              (task.createdBy?._id ||
-                                                task.createdBy)) && (
-                                            <Tooltip>
-                                              <TooltipTrigger asChild>
-                                                <Button
-                                                  variant="ghost"
-                                                  size="icon"
-                                                  disabled={
-                                                    assignedByUser?._id ===
-                                                      assignedToUser?._id ||
-                                                    task.status === "Completed"
-                                                  }
-                                                  className="h-8 w-8 text-indigo-600 hover:bg-indigo-50"
-                                                  onClick={() =>
-                                                    openReassignDialog(task)
-                                                  }
-                                                >
-                                                  <Users className="h-4 w-4" />
-                                                </Button>
-                                              </TooltipTrigger>
-                                              <TooltipContent>
-                                                <p>Re-assign User</p>
-                                              </TooltipContent>
-                                            </Tooltip>
-                                          )}
-
-                                        {canDelete && (
-                                          <Tooltip>
-                                            <TooltipTrigger asChild>
-                                              <Button
-                                                variant="ghost"
-                                                disabled={
-                                                  currentUser?.role &&
-                                                  !["Owner", "Admin"].includes(
-                                                    currentUser.role.name,
-                                                  )
-                                                }
-                                                size="icon"
-                                                className="h-8 w-8 text-red-600 hover:bg-red-50"
-                                                onClick={() =>
-                                                  handleDeleteClick(task)
-                                                }
-                                              >
-                                                <Trash2 className="h-4 w-4" />
-                                              </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                              <p>Delete Task</p>
-                                            </TooltipContent>
-                                          </Tooltip>
-                                        )}
-                                      </TooltipProvider>
-                                    </div>
-                                  </TableCell>
-                                )}
-                            </TableRow>
-                          );
-                        })}
-                    </TableBody>
-                  </Table>
-                  {tasksLoading ? (
-                    <div className="flex h-24 items-center justify-center w-full text-gray-500">
-                      Loading tasks...
-                    </div>
-                  ) : (
-                    allTasks.length === 0 && (
-                      <div className="h-24 flex items-center justify-center w-full text-gray-500">
-                        No tasks found.
-                      </div>
-                    )
+          <TabsContent value="one-time" className="mt-0">
+            <Table
+              storageKey={`task-dashboard-onetime-${visibleOneTimeCols.length}-${canDelete ? 1 : 0}`}
+              allowPinning={true}
+              stickyActions={true}
+              movable={true}
+              isLoading={tasksLoading}
+              loadingText="Loading tasks..."
+              emptyMessage="No tasks found."
+            >
+              <TableHeader>
+                <TableRow>
+                  {canDelete && (
+                    <TableHead className="w-[44px]">
+                      <Checkbox
+                        checked={
+                          allTasks.length > 0 &&
+                          allTasks.every((t) =>
+                            selectedOneTimeTaskIds.includes(t._id),
+                          )
+                        }
+                        onChange={handleSelectAllOneTimeTasks}
+                      />
+                    </TableHead>
                   )}
-                </div>
-              );
-            })()}
+                  {visibleOneTimeCols.map((col) => (
+                    <TableHead
+                      key={col.key}
+                      pin={col.key === "action" ? "right" : undefined}
+                    >
+                      {col.label}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {!tasksLoading &&
+                  allTasks.length > 0 &&
+                  allTasks.map((task, i) => {
+                    const assignedByUser = allUsers.find(
+                      (u) => String(u._id) === String(task.assignedBy?._id),
+                    );
+                    const assignedToUser = allUsers.find(
+                      (u) => String(u._id) === String(task.assignedTo?._id),
+                    );
+
+                    return (
+                      <TableRow key={task._id || i}>
+                        {canDelete && (
+                          <TableCell>
+                            <Checkbox
+                              checked={selectedOneTimeTaskIds.includes(
+                                task._id,
+                              )}
+                              onChange={() => toggleOneTaskSelection(task._id)}
+                            />
+                          </TableCell>
+                        )}
+                        {columns.find((c) => c.key === "sr")?.visible && (
+                          <TableCell>
+                            {(currentPage - 1) * itemsPerPage + i + 1}
+                          </TableCell>
+                        )}
+                        {columns.find((c) => c.key === "taskId")?.visible && (
+                          <TableCell className="font-medium whitespace-nowrap">
+                            {task.TaskId || "-"}
+                          </TableCell>
+                        )}
+                        {columns.find((c) => c.key === "title")?.visible && (
+                          <TableCell
+                            className="font-medium whitespace-nowrap truncate max-w-[200px]"
+                            title={task.title}
+                          >
+                            {task.title ? (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <span className="truncate max-w-[230px] inline-block align-middle cursor-default">
+                                    {task.title}
+                                  </span>
+                                </TooltipTrigger>
+                                <TooltipContent className="max-w-xs break-words whitespace-pre-wrap">
+                                  <p>{task.title}</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            ) : (
+                              <span className="text-gray-400 text-xs">-</span>
+                            )}
+                          </TableCell>
+                        )}
+                        {columns.find((c) => c.key === "description")
+                          ?.visible && (
+                          <TableCell>
+                            {task.description ? (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <p className="max-w-[250px] truncate text-xs text-gray-700 cursor-default">
+                                    {task.description}
+                                  </p>
+                                </TooltipTrigger>
+                                <TooltipContent className="max-w-xs break-words whitespace-pre-wrap">
+                                  <p>{task.description}</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            ) : (
+                              <span className="text-gray-400 text-xs">-</span>
+                            )}
+                          </TableCell>
+                        )}
+                        {columns.find((c) => c.key === "assignedBy")
+                          ?.visible && (
+                          <TableCell>
+                            <span className="text-xs font-medium text-gray-900">
+                              {task.assignedBy?.name || "-"}
+                            </span>
+                          </TableCell>
+                        )}
+                        {columns.find((c) => c.key === "assignedTo")
+                          ?.visible && (
+                          <TableCell>
+                            <span className="text-xs font-medium text-gray-900">
+                              {task.assignedTo?.name || "-"}
+                            </span>
+                          </TableCell>
+                        )}
+                        {columns.find((c) => c.key === "department")
+                          ?.visible && (
+                          <TableCell className="whitespace-nowrap">
+                            {task.departmentOfAssignToUser?.name || "-"}
+                          </TableCell>
+                        )}
+                        {columns.find((c) => c.key === "recurringId")
+                          ?.visible && (
+                          <TableCell>{task.recurringRefId || "-"}</TableCell>
+                        )}
+                        {columns.find((c) => c.key === "startDate")
+                          ?.visible && (
+                          <TableCell className="whitespace-nowrap">
+                            {task.startDate
+                              ? format(new Date(task.startDate), "dd MMM yyyy")
+                              : "-"}
+                          </TableCell>
+                        )}
+                        {columns.find((c) => c.key === "dueDate")?.visible && (
+                          <TableCell className="whitespace-nowrap">
+                            {task.dueDate
+                              ? format(new Date(task.dueDate), "dd MMM yyyy")
+                              : "-"}
+                          </TableCell>
+                        )}
+                        {columns.find((c) => c.key === "delay")?.visible && (
+                          <TableCell className="whitespace-nowrap">
+                            {(() => {
+                              if (
+                                ["Completed", "Stopped", "Not Done"].includes(
+                                  task.status,
+                                )
+                              ) {
+                                return (
+                                  <span className="text-gray-400 text-xs font-medium">
+                                    —
+                                  </span>
+                                );
+                              }
+                              const dueStatus = getDueStatus(
+                                task.dueDate || task.plannedDueDate,
+                              );
+                              if (!dueStatus)
+                                return (
+                                  <span className="text-gray-400 text-xs font-medium">
+                                    —
+                                  </span>
+                                );
+
+                              const isOverdue = dueStatus.type === "overdue";
+                              const isToday = dueStatus.type === "today";
+
+                              return (
+                                <div
+                                  className={`relative inline-flex items-center overflow-hidden rounded-md border bg-white px-2.5 py-1 shadow-2xs transition-all duration-200 ${
+                                    isOverdue
+                                      ? "border-l-4 border-l-red-500 bg-red-50/20"
+                                      : isToday
+                                        ? "border-l-4 border-l-amber-500 bg-amber-50/20"
+                                        : "border-l-4 border-l-emerald-500"
+                                  }`}
+                                >
+                                  <div className="mr-2 relative flex h-2 w-2 items-center justify-center shrink-0">
+                                    <span
+                                      className={`absolute inline-flex h-full w-full rounded-full opacity-75 ${
+                                        isOverdue
+                                          ? "bg-red-500 animate-ping"
+                                          : isToday
+                                            ? "bg-amber-500 animate-ping"
+                                            : "bg-emerald-500 animate-ping"
+                                      }`}
+                                    />
+                                    <span
+                                      className={`relative inline-flex h-2 w-2 rounded-full ${
+                                        isOverdue
+                                          ? "bg-red-500"
+                                          : isToday
+                                            ? "bg-amber-500"
+                                            : "bg-emerald-500"
+                                      }`}
+                                    />
+                                  </div>
+                                  <div className="leading-tight">
+                                    <p
+                                      className={`text-[11px] font-semibold ${
+                                        isOverdue
+                                          ? "text-red-700"
+                                          : isToday
+                                            ? "text-amber-700"
+                                            : "text-emerald-700"
+                                      }`}
+                                    >
+                                      {dueStatus.label}
+                                    </p>
+                                    <p className="text-[10px] text-muted-foreground">
+                                      {dueStatus.text}
+                                    </p>
+                                  </div>
+                                </div>
+                              );
+                            })()}
+                          </TableCell>
+                        )}
+                        {columns.find((c) => c.key === "status")?.visible && (
+                          <TableCell>{getStatusBadge(task.status)}</TableCell>
+                        )}
+                        {columns.find((c) => c.key === "action")?.visible &&
+                          (canUpdate || canDelete) && (
+                            <TableCell>
+                              <DashboardTaskActions
+                                task={task}
+                                isRecurring={false}
+                                canUpdate={canUpdate}
+                                canDelete={canDelete}
+                                currentUser={currentUser}
+                                assignedByUser={assignedByUser}
+                                assignedToUser={assignedToUser}
+                                onEdit={handleEditClick}
+                                onChecklist={handleChecklistClick}
+                                onToggleComplete={handleToggleComplete}
+                                onReassign={openReassignDialog}
+                                onDelete={handleDeleteClick}
+                              />
+                            </TableCell>
+                          )}
+                      </TableRow>
+                    );
+                  })}
+              </TableBody>
+            </Table>
 
             {/* Backend Pagination */}
             <Pagination
@@ -2030,486 +2043,247 @@ const TaskTable = ({
           </TabsContent>
 
           {/* RECURRING TASKS TAB */}
-          <TabsContent value="recurrence">
-            {(() => {
-              const getRecurringColWidthClass = (key) => {
-                switch (key) {
-                  case "sr":
-                    return "w-[65px] min-w-[65px] whitespace-nowrap";
-                  case "taskId":
-                    return "w-[110px] min-w-[110px] whitespace-nowrap";
-                  case "title":
-                    return "min-w-[210px] max-w-[260px]";
-                  case "description":
-                    return "min-w-[230px] max-w-[280px]";
-                  case "frequency":
-                    return "w-[120px] min-w-[120px] whitespace-nowrap";
-                  case "monthlySchedule":
-                    return "min-w-[155px] whitespace-nowrap";
-                  case "weekDays":
-                    return "min-w-[160px] max-w-[220px]";
-                  case "startDate":
-                  case "endDate":
-                    return "min-w-[135px] whitespace-nowrap";
-                  case "assignedBy":
-                  case "assignedTo":
-                    return "min-w-[155px] whitespace-nowrap";
-                  case "department":
-                    return "min-w-[145px] whitespace-nowrap";
-                  case "status":
-                    return "w-[125px] min-w-[125px] whitespace-nowrap";
-                  case "action":
-                    return "w-[140px] min-w-[140px] whitespace-nowrap";
-                  default:
-                    return "min-w-[130px] whitespace-nowrap";
-                }
-              };
-
-              return (
-                <div className="w-full rounded-lg border overflow-x-auto bg-white">
-                  <Table className="min-w-[1750px] w-full">
-                    <TableHeader className="bg-gray-50">
-                      <TableRow>
-                        {canDelete && (
-                          <TableHead className="w-[50px] min-w-[50px] whitespace-nowrap">
-                            <Checkbox
-                              checked={
-                                allTasks.length > 0 &&
-                                allTasks.every((t) =>
-                                  selectedRecurringTaskIds.includes(t._id),
-                                )
-                              }
-                              onChange={handleSelectAllRecurringTasks}
-                            />
-                          </TableHead>
-                        )}
-                        {activeRecurringColumns
-                          .filter((col) => col.visible)
-                          .map((col) => (
-                            <TableHead
-                              key={col.key}
-                              className={getRecurringColWidthClass(col.key)}
-                            >
-                              {col.label}
-                            </TableHead>
-                          ))}
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {!tasksLoading &&
-                        allTasks.length > 0 &&
-                        allTasks.map((task, i) => {
-                          const assignedByUser = allUsers.find(
-                            (u) =>
-                              String(u._id) === String(task.assignedBy?._id),
-                          );
-                          const assignedToUser = allUsers.find(
-                            (u) =>
-                              String(u._id) === String(task.assignedTo?._id),
-                          );
-                          return (
-                            <TableRow
-                              key={task._id || i}
-                              className="hover:bg-slate-50"
-                            >
-                              {canDelete && (
-                                <TableCell className="w-[50px] min-w-[50px] whitespace-nowrap">
-                                  <Checkbox
-                                    checked={selectedRecurringTaskIds.includes(
-                                      task._id,
-                                    )}
-                                    onChange={() =>
-                                      toggleRecurringTaskSelection(task._id)
-                                    }
-                                  />
-                                </TableCell>
-                              )}
-                              {recurringColumns.find((c) => c.key === "sr")
-                                ?.visible && (
-                                <TableCell
-                                  className={getRecurringColWidthClass("sr")}
-                                >
-                                  {(currentPage - 1) * itemsPerPage + i + 1}
-                                </TableCell>
-                              )}
-                              {recurringColumns.find((c) => c.key === "taskId")
-                                ?.visible && (
-                                <TableCell
-                                  className={`font-medium ${getRecurringColWidthClass("taskId")}`}
-                                >
-                                  {task.TaskId || "-"}
-                                </TableCell>
-                              )}
-                              {recurringColumns.find((c) => c.key === "title")
-                                ?.visible && (
-                                <TableCell
-                                  className={`font-medium ${getRecurringColWidthClass("title")}`}
-                                >
-                                  {task.title ? (
-                                    <Tooltip>
-                                      <TooltipTrigger asChild>
-                                        <span className="truncate max-w-[230px] inline-block align-middle cursor-default">
-                                          {task.title}
-                                        </span>
-                                      </TooltipTrigger>
-                                      <TooltipContent className="max-w-xs break-words whitespace-pre-wrap">
-                                        <p>{task.title}</p>
-                                      </TooltipContent>
-                                    </Tooltip>
-                                  ) : (
-                                    <span className="text-gray-400 text-sm">
-                                      -
-                                    </span>
-                                  )}
-                                </TableCell>
-                              )}
-                              {recurringColumns.find(
-                                (c) => c.key === "description",
-                              )?.visible && (
-                                <TableCell
-                                  className={getRecurringColWidthClass(
-                                    "description",
-                                  )}
-                                >
-                                  {task.description ? (
-                                    <Tooltip>
-                                      <TooltipTrigger asChild>
-                                        <p className="max-w-[250px] truncate text-sm text-gray-700 cursor-default">
-                                          {task.description}
-                                        </p>
-                                      </TooltipTrigger>
-                                      <TooltipContent className="max-w-xs break-words whitespace-pre-wrap">
-                                        <p>{task.description}</p>
-                                      </TooltipContent>
-                                    </Tooltip>
-                                  ) : (
-                                    <span className="text-gray-400 text-sm">
-                                      -
-                                    </span>
-                                  )}
-                                </TableCell>
-                              )}
-                              {recurringColumns.find(
-                                (c) => c.key === "frequency",
-                              )?.visible && (
-                                <TableCell
-                                  className={getRecurringColWidthClass(
-                                    "frequency",
-                                  )}
-                                >
-                                  <Badge
-                                    variant="outline"
-                                    className="bg-blue-50 text-blue-700 whitespace-nowrap"
-                                  >
-                                    {task.frequency || "Custom"}
-                                  </Badge>
-                                </TableCell>
-                              )}
-                              {recurringColumns.find(
-                                (c) => c.key === "monthlySchedule",
-                              )?.visible && (
-                                <TableCell
-                                  className={getRecurringColWidthClass(
-                                    "monthlySchedule",
-                                  )}
-                                >
-                                  {task.frequency?.toLowerCase() ===
-                                    "monthly" &&
-                                  task.monthlyScheduleType === "week" &&
-                                  task.monthlyOccurrence &&
-                                  task.monthlyWeekDay ? (
-                                    <Badge
-                                      variant="outline"
-                                      className="bg-indigo-50 text-indigo-700 border-indigo-200 capitalize whitespace-nowrap"
-                                    >
-                                      {`${task.monthlyOccurrence} ${task.monthlyWeekDay}`}
-                                    </Badge>
-                                  ) : (
-                                    <span className="text-gray-400">-</span>
-                                  )}
-                                </TableCell>
-                              )}
-                              {recurringColumns.find(
-                                (c) => c.key === "weekDays",
-                              )?.visible && (
-                                <TableCell
-                                  className={getRecurringColWidthClass(
-                                    "weekDays",
-                                  )}
-                                >
-                                  {(() => {
-                                    const frequency =
-                                      task.frequency?.toLowerCase();
-                                    let days =
-                                      frequency === "weekly"
-                                        ? task.weekDays
-                                        : task.weekStartDay;
-                                    if (!days) return "-";
-                                    if (typeof days === "string") {
-                                      try {
-                                        days = JSON.parse(days);
-                                      } catch (e) {
-                                        return days;
-                                      }
-                                    }
-                                    if (
-                                      Array.isArray(days) &&
-                                      days.length > 0
-                                    ) {
-                                      if (
-                                        typeof days[0] === "object" &&
-                                        days[0] !== null
-                                      ) {
-                                        return days
-                                          .map(
-                                            (d) => d.label || d.value || d.day,
-                                          )
-                                          .join(", ");
-                                      }
-                                      return days.join(", ");
-                                    }
-                                    return "-";
-                                  })()}
-                                </TableCell>
-                              )}
-                              {recurringColumns.find(
-                                (c) => c.key === "startDate",
-                              )?.visible && (
-                                <TableCell
-                                  className={getRecurringColWidthClass(
-                                    "startDate",
-                                  )}
-                                >
-                                  {task.startDate
-                                    ? format(
-                                        new Date(task.startDate),
-                                        "dd MMM yyyy",
-                                      )
-                                    : "-"}
-                                </TableCell>
-                              )}
-                              {recurringColumns.find((c) => c.key === "endDate")
-                                ?.visible && (
-                                <TableCell
-                                  className={getRecurringColWidthClass(
-                                    "endDate",
-                                  )}
-                                >
-                                  {task.endDate
-                                    ? format(
-                                        new Date(task.endDate),
-                                        "dd MMM yyyy",
-                                      )
-                                    : "-"}
-                                </TableCell>
-                              )}
-                              {recurringColumns.find(
-                                (c) => c.key === "assignedBy",
-                              )?.visible && (
-                                <TableCell
-                                  className={getRecurringColWidthClass(
-                                    "assignedBy",
-                                  )}
-                                >
-                                  <span className="text-sm font-medium text-gray-900">
-                                    {task.assignedBy?.name || "-"}
-                                  </span>
-                                </TableCell>
-                              )}
-                              {recurringColumns.find(
-                                (c) => c.key === "assignedTo",
-                              )?.visible && (
-                                <TableCell
-                                  className={getRecurringColWidthClass(
-                                    "assignedTo",
-                                  )}
-                                >
-                                  <span className="text-sm font-medium text-gray-900">
-                                    {task.assignedTo?.name || "-"}
-                                  </span>
-                                </TableCell>
-                              )}
-                              {recurringColumns.find(
-                                (c) => c.key === "department",
-                              )?.visible && (
-                                <TableCell
-                                  className={getRecurringColWidthClass(
-                                    "department",
-                                  )}
-                                >
-                                  {task.departmentOfAssignToUser?.name || "-"}
-                                </TableCell>
-                              )}
-                              {recurringColumns.find((c) => c.key === "status")
-                                ?.visible && (
-                                <TableCell
-                                  className={getRecurringColWidthClass(
-                                    "status",
-                                  )}
-                                >
-                                  {getStatusBadge(task.status)}
-                                </TableCell>
-                              )}
-                              {recurringColumns.find((c) => c.key === "action")
-                                ?.visible &&
-                                (canUpdate || canDelete) && (
-                                  <TableCell
-                                    className={getRecurringColWidthClass(
-                                      "action",
-                                    )}
-                                  >
-                                    <div className="grid grid-cols-3 gap-1 w-fit items-center">
-                                      <TooltipProvider>
-                                        {canUpdate && (
-                                          <Tooltip>
-                                            <TooltipTrigger asChild>
-                                              <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                className="h-8 w-8 text-blue-600 hover:bg-blue-50"
-                                                onClick={() =>
-                                                  handleEditClick(task)
-                                                }
-                                              >
-                                                <FilePenLine className="h-4 w-4" />
-                                              </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                              <p>Edit Task</p>
-                                            </TooltipContent>
-                                          </Tooltip>
-                                        )}
-
-                                        {canUpdate && (
-                                          <Tooltip>
-                                            <TooltipTrigger asChild>
-                                              <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                className="h-8 w-8 text-gray-600 hover:bg-gray-50"
-                                                onClick={() =>
-                                                  handleChecklistClick(task)
-                                                }
-                                                disabled={
-                                                  task.status === "Completed" ||
-                                                  !task.checklist ||
-                                                  task.checklist.length === 0
-                                                }
-                                              >
-                                                <ClipboardList className="h-4 w-4" />
-                                              </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                              <p>View Checklist</p>
-                                            </TooltipContent>
-                                          </Tooltip>
-                                        )}
-
-                                        {canUpdate && (
-                                          <Tooltip>
-                                            <TooltipTrigger asChild>
-                                              <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                className="h-8 w-8 text-green-600 hover:bg-green-50"
-                                                onClick={() =>
-                                                  handleToggleComplete(task)
-                                                }
-                                                disabled={
-                                                  task.status === "Completed" ||
-                                                  task.status === "Upcoming" ||
-                                                  (task.checklist &&
-                                                    task.checklist.length > 0)
-                                                }
-                                              >
-                                                <CheckCircle className="h-4 w-4" />
-                                              </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                              <p>Mark as Complete</p>
-                                            </TooltipContent>
-                                          </Tooltip>
-                                        )}
-
-                                        {canUpdate &&
-                                          currentUser &&
-                                          (currentUser.role?.name === "Admin" ||
-                                            currentUser.role === "Admin" ||
-                                            currentUser._id ===
-                                              (task.createdBy?._id ||
-                                                task.createdBy)) && (
-                                            <Tooltip>
-                                              <TooltipTrigger asChild>
-                                                <Button
-                                                  variant="ghost"
-                                                  size="icon"
-                                                  disabled={
-                                                    assignedByUser?._id ===
-                                                      assignedToUser?._id ||
-                                                    task.status === "Completed"
-                                                  }
-                                                  className="h-8 w-8 text-indigo-600 hover:bg-indigo-50"
-                                                  onClick={() =>
-                                                    openReassignDialog(task)
-                                                  }
-                                                >
-                                                  <Users className="h-4 w-4" />
-                                                </Button>
-                                              </TooltipTrigger>
-                                              <TooltipContent>
-                                                <p>Re-assign User</p>
-                                              </TooltipContent>
-                                            </Tooltip>
-                                          )}
-
-                                        {canDelete && (
-                                          <Tooltip>
-                                            <TooltipTrigger asChild>
-                                              <Button
-                                                variant="ghost"
-                                                disabled={
-                                                  currentUser?.role &&
-                                                  !["Owner", "Admin"].includes(
-                                                    currentUser.role.name,
-                                                  )
-                                                }
-                                                size="icon"
-                                                className="h-8 w-8 text-red-600 hover:bg-red-50"
-                                                onClick={() =>
-                                                  handleDeleteClick(task)
-                                                }
-                                              >
-                                                <Trash2 className="h-4 w-4" />
-                                              </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                              <p>Delete Task</p>
-                                            </TooltipContent>
-                                          </Tooltip>
-                                        )}
-                                      </TooltipProvider>
-                                    </div>
-                                  </TableCell>
-                                )}
-                            </TableRow>
-                          );
-                        })}
-                    </TableBody>
-                  </Table>
-                  {tasksLoading ? (
-                    <div className="flex h-24 items-center justify-center w-full text-gray-500">
-                      Loading tasks...
-                    </div>
-                  ) : (
-                    allTasks.length === 0 && (
-                      <div className="h-24 flex items-center justify-center w-full text-gray-500">
-                        No recurring tasks found.
-                      </div>
-                    )
+          <TabsContent value="recurrence" className="mt-0">
+            <Table
+              storageKey={`task-dashboard-recurring-${visibleRecurringCols.length}-${canDelete ? 1 : 0}`}
+              allowPinning={true}
+              stickyActions={true}
+              movable={true}
+              isLoading={tasksLoading}
+              loadingText="Loading recurring tasks..."
+              emptyMessage="No recurring tasks found."
+            >
+              <TableHeader>
+                <TableRow>
+                  {canDelete && (
+                    <TableHead className="w-[44px]">
+                      <Checkbox
+                        checked={
+                          allTasks.length > 0 &&
+                          allTasks.every((t) =>
+                            selectedRecurringTaskIds.includes(t._id),
+                          )
+                        }
+                        onChange={handleSelectAllRecurringTasks}
+                      />
+                    </TableHead>
                   )}
-                </div>
-              );
-            })()}
+                  {visibleRecurringCols.map((col) => (
+                    <TableHead
+                      key={col.key}
+                      pin={col.key === "action" ? "right" : undefined}
+                    >
+                      {col.label}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {!tasksLoading &&
+                  allTasks.length > 0 &&
+                  allTasks.map((task, i) => {
+                    const assignedByUser = allUsers.find(
+                      (u) => String(u._id) === String(task.assignedBy?._id),
+                    );
+                    const assignedToUser = allUsers.find(
+                      (u) => String(u._id) === String(task.assignedTo?._id),
+                    );
+                    return (
+                      <TableRow key={task._id || i}>
+                        {canDelete && (
+                          <TableCell>
+                            <Checkbox
+                              checked={selectedRecurringTaskIds.includes(
+                                task._id,
+                              )}
+                              onChange={() =>
+                                toggleRecurringTaskSelection(task._id)
+                              }
+                            />
+                          </TableCell>
+                        )}
+                        {recurringColumns.find((c) => c.key === "sr")
+                          ?.visible && (
+                          <TableCell>
+                            {(currentPage - 1) * itemsPerPage + i + 1}
+                          </TableCell>
+                        )}
+                        {recurringColumns.find((c) => c.key === "taskId")
+                          ?.visible && (
+                          <TableCell className="font-medium whitespace-nowrap">
+                            {task.TaskId || "-"}
+                          </TableCell>
+                        )}
+                        {recurringColumns.find((c) => c.key === "title")
+                          ?.visible && (
+                          <TableCell
+                            className="font-medium whitespace-nowrap truncate max-w-[200px]"
+                            title={task.title}
+                          >
+                            {task.title ? (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <span className="truncate max-w-[230px] inline-block align-middle cursor-default">
+                                    {task.title}
+                                  </span>
+                                </TooltipTrigger>
+                                <TooltipContent className="max-w-xs break-words whitespace-pre-wrap">
+                                  <p>{task.title}</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            ) : (
+                              <span className="text-gray-400 text-xs">-</span>
+                            )}
+                          </TableCell>
+                        )}
+                        {recurringColumns.find((c) => c.key === "description")
+                          ?.visible && (
+                          <TableCell>
+                            {task.description ? (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <p className="max-w-[250px] truncate text-xs text-gray-700 cursor-default">
+                                    {task.description}
+                                  </p>
+                                </TooltipTrigger>
+                                <TooltipContent className="max-w-xs break-words whitespace-pre-wrap">
+                                  <p>{task.description}</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            ) : (
+                              <span className="text-gray-400 text-xs">-</span>
+                            )}
+                          </TableCell>
+                        )}
+                        {recurringColumns.find((c) => c.key === "frequency")
+                          ?.visible && (
+                          <TableCell>
+                            <Badge
+                              variant="outline"
+                              className="bg-blue-50 text-blue-700 text-[11px] px-2 py-0 whitespace-nowrap"
+                            >
+                              {task.frequency || "Custom"}
+                            </Badge>
+                          </TableCell>
+                        )}
+                        {recurringColumns.find(
+                          (c) => c.key === "monthlySchedule",
+                        )?.visible && (
+                          <TableCell className="whitespace-nowrap">
+                            {task.frequency?.toLowerCase() === "monthly" &&
+                            task.monthlyScheduleType === "week" &&
+                            task.monthlyOccurrence &&
+                            task.monthlyWeekDay ? (
+                              <Badge
+                                variant="outline"
+                                className="bg-indigo-50 text-indigo-700 border-indigo-200 capitalize text-[11px] px-2 py-0 whitespace-nowrap"
+                              >
+                                {`${task.monthlyOccurrence} ${task.monthlyWeekDay}`}
+                              </Badge>
+                            ) : (
+                              <span className="text-gray-400">-</span>
+                            )}
+                          </TableCell>
+                        )}
+                        {recurringColumns.find((c) => c.key === "weekDays")
+                          ?.visible && (
+                          <TableCell>
+                            {(() => {
+                              const frequency = task.frequency?.toLowerCase();
+                              let days =
+                                frequency === "weekly"
+                                  ? task.weekDays
+                                  : task.weekStartDay;
+                              if (!days) return "-";
+                              if (typeof days === "string") {
+                                try {
+                                  days = JSON.parse(days);
+                                } catch (e) {
+                                  return days;
+                                }
+                              }
+                              if (Array.isArray(days) && days.length > 0) {
+                                if (
+                                  typeof days[0] === "object" &&
+                                  days[0] !== null
+                                ) {
+                                  return days
+                                    .map((d) => d.label || d.value || d.day)
+                                    .join(", ");
+                                }
+                                return days.join(", ");
+                              }
+                              return "-";
+                            })()}
+                          </TableCell>
+                        )}
+                        {recurringColumns.find((c) => c.key === "startDate")
+                          ?.visible && (
+                          <TableCell className="whitespace-nowrap">
+                            {task.startDate
+                              ? format(new Date(task.startDate), "dd MMM yyyy")
+                              : "-"}
+                          </TableCell>
+                        )}
+                        {recurringColumns.find((c) => c.key === "endDate")
+                          ?.visible && (
+                          <TableCell className="whitespace-nowrap">
+                            {task.endDate
+                              ? format(new Date(task.endDate), "dd MMM yyyy")
+                              : "-"}
+                          </TableCell>
+                        )}
+                        {recurringColumns.find((c) => c.key === "assignedBy")
+                          ?.visible && (
+                          <TableCell>
+                            <span className="text-xs font-medium text-gray-900">
+                              {task.assignedBy?.name || "-"}
+                            </span>
+                          </TableCell>
+                        )}
+                        {recurringColumns.find((c) => c.key === "assignedTo")
+                          ?.visible && (
+                          <TableCell>
+                            <span className="text-xs font-medium text-gray-900">
+                              {task.assignedTo?.name || "-"}
+                            </span>
+                          </TableCell>
+                        )}
+                        {recurringColumns.find((c) => c.key === "department")
+                          ?.visible && (
+                          <TableCell className="whitespace-nowrap">
+                            {task.departmentOfAssignToUser?.name || "-"}
+                          </TableCell>
+                        )}
+                        {recurringColumns.find((c) => c.key === "status")
+                          ?.visible && (
+                          <TableCell>{getStatusBadge(task.status)}</TableCell>
+                        )}
+                        {recurringColumns.find((c) => c.key === "action")
+                          ?.visible &&
+                          (canUpdate || canDelete) && (
+                            <TableCell>
+                              <DashboardTaskActions
+                                task={task}
+                                isRecurring={true}
+                                canUpdate={canUpdate}
+                                canDelete={canDelete}
+                                currentUser={currentUser}
+                                assignedByUser={assignedByUser}
+                                assignedToUser={assignedToUser}
+                                onEdit={handleEditClick}
+                                onChecklist={handleChecklistClick}
+                                onToggleComplete={handleToggleComplete}
+                                onReassign={openReassignDialog}
+                                onDelete={handleDeleteClick}
+                              />
+                            </TableCell>
+                          )}
+                      </TableRow>
+                    );
+                  })}
+              </TableBody>
+            </Table>
 
             {/* Backend Pagination */}
             <Pagination
@@ -3086,7 +2860,6 @@ const TaskTable = ({
         </DialogContent>
       </Dialog>
 
-      {/* IMPORT DIALOG */}
       {/* IMPORT DIALOG */}
       <Dialog
         className="sm:max-w-5xl max-h-[90vh] overflow-y-auto"

@@ -1,14 +1,12 @@
 import React, { useEffect, useState } from "react";
 import {
-  FilePenLine,
   Settings,
-  Trash2,
   Search,
-  EyeIcon,
   PauseCircle,
   PlayCircle,
   StopCircle,
   Eye,
+  Zap,
 } from "lucide-react";
 
 // shadcn/ui components
@@ -45,8 +43,7 @@ import {
 } from "../../components/ui/dropdown-menu";
 import api from "../../lib/api";
 import { toast } from "sonner";
-import { formatDate, formatLabel } from "../../lib/utilFunctions";
-import { cn } from "../../lib/utils";
+import { formatDate } from "../../lib/utilFunctions";
 import { useDebounce } from "../../lib/debounce";
 import DataPagination from "../../components/ui/commonPagination";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -78,34 +75,24 @@ const getStatusBadge = (status) => {
   return <Badge variant="outline">{status}</Badge>;
 };
 
-// Helper for Table Header (to avoid duplication)
+// Helper for Table Header
 const FmsTableHeader = () => (
   <TableHeader>
     <TableRow>
       <TableHead className="whitespace-nowrap">Launch Id</TableHead>
-
       <TableHead className="whitespace-nowrap">Launch Date</TableHead>
-
       <TableHead className="whitespace-nowrap">Fms Name</TableHead>
-
       <TableHead className="whitespace-nowrap">Trigger Source</TableHead>
-
-      {/* <TableHead className="whitespace-nowrap">Sr. Manager</TableHead>
-
-      <TableHead className="whitespace-nowrap">Manager</TableHead> */}
-
       <TableHead className="whitespace-nowrap">Start Date</TableHead>
-
       <TableHead className="whitespace-nowrap">End Date</TableHead>
-
-      {/* <TableHead className="whitespace-nowrap">Overall Status</TableHead> */}
-
-      <TableHead className="text-right whitespace-nowrap">Actions</TableHead>
+      <TableHead pin="right" className="text-right whitespace-nowrap">
+        Actions
+      </TableHead>
     </TableRow>
   </TableHeader>
 );
 
-// Helper for Action Icons (to avoid duplication)
+// Helper for Action Icons
 const FmsTableActions = ({ id, handleChangeAction, fms }) => (
   <TableCell className="text-right whitespace-nowrap">
     <DropdownMenu>
@@ -165,32 +152,34 @@ const UpcomingOngoingFms = () => {
   const location = useLocation();
   const source = location.state?.source;
 
-  const [searchTerm, setSearchTerm] = React.useState("");
+  const [searchTerm, setSearchTerm] = useState("");
   const debounceSearch = useDebounce(searchTerm);
   const [pagination, setPagination] = useState(null);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [activeTab, setActiveTab] = useState("upcoming");
   const [FMS, setFMS] = useState([]);
+  const [loading, setLoading] = useState(false);
   const currentUser = useSelector((state) => state.users.currentUser);
 
   useEffect(() => {
     if (!source) return;
     setActiveTab(source);
   }, [source]);
-  const fetchFMS = async (search, activeTab, page, limit) => {
+
+  const fetchFMS = async (search, currentTab, currentPage, currentLimit) => {
+    setLoading(true);
     try {
-      const isTerminatedTab = activeTab?.toLowerCase() === "terminated";
+      const isTerminatedTab = currentTab?.toLowerCase() === "terminated";
 
       const payload = {
         search,
-        page,
+        page: currentPage,
         role: currentUser?.role?.name,
-        limit,
-        // If activeTab is terminated, pass isTerminated flag instead of status
+        limit: currentLimit,
         ...(isTerminatedTab
           ? { isTerminated: true }
-          : { status: activeTab, isTerminated: false }),
+          : { status: currentTab, isTerminated: false }),
       };
 
       const res = await api.post(`/fms/instances/`, payload);
@@ -200,6 +189,8 @@ const UpcomingOngoingFms = () => {
     } catch (err) {
       console.error(err);
       toast.error("Failed to load instances");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -225,29 +216,29 @@ const UpcomingOngoingFms = () => {
     Array.isArray(FMS) && FMS.length > 0
       ? FMS.filter((items) => items.status == "Stopped")
       : [];
-  // Filter terminated items directly from state (supports both status string & boolean flag)
   const terminatedFMS =
     Array.isArray(FMS) && FMS.length > 0
       ? FMS.filter(
           (item) => item.isTerminated === true || item.status === "Terminated",
         )
       : [];
+
   useEffect(() => {
     fetchFMS(debounceSearch, activeTab, page, limit);
   }, [debounceSearch, page, limit, activeTab, currentUser]);
+
   const handleTabChange = (value) => {
     setActiveTab(value);
-    setPage(1); // reset pagination
-    setLimit(10); // reset pagination
+    setPage(1);
+    setLimit(10);
   };
+
   const handleChangeAction = async (val, id) => {
     try {
-      // ✅ VIEW
       if (val === "Edit") {
         return navigate(`/fms-engine/instance/${id}`);
       }
 
-      // ✅ HOLD / STOP → SHOW MODAL WITH REMARK
       if (val === "Hold" || val === "Stop") {
         let remark = "";
 
@@ -289,688 +280,144 @@ const UpcomingOngoingFms = () => {
               toast.success("Instance stopped");
             }
 
-            fetchFMS();
+            fetchFMS(debounceSearch, activeTab, page, limit);
           },
         });
 
         return;
       }
 
-      // ✅ RESUME (no remark needed)
       if (val === "Resume") {
         await api.put(`/fms/instances/${id}/resume`);
         toast.success("Instance resumed");
-        fetchFMS();
+        fetchFMS(debounceSearch, activeTab, page, limit);
       }
     } catch (err) {
       console.error(err);
       toast.error(err?.response?.data?.message || "Action failed");
     }
   };
+
   const triggerSourceMap = {
     FORM_SUBMISSION: "Open Form",
     SYSTEM_SUBMISSION: "Manual",
   };
+
+  const renderFmsRows = (list) =>
+    !loading &&
+    Array.isArray(list) &&
+    list.map((fms) => (
+      <TableRow key={fms.instanceId || fms._id}>
+        <TableCell className="font-medium whitespace-nowrap">
+          {fms.instanceId || "-"}
+        </TableCell>
+        <TableCell className="whitespace-nowrap">
+          {formatDate(fms.createdAt) || "-"}
+        </TableCell>
+        <TableCell className="whitespace-nowrap">
+          {fms.instanceName || "-"}
+        </TableCell>
+        <TableCell className="whitespace-nowrap">
+          {triggerSourceMap[fms.triggerType] || "-"}
+        </TableCell>
+        <TableCell className="whitespace-nowrap">
+          {formatDate(fms.startDate) || "-"}
+        </TableCell>
+        <TableCell className="whitespace-nowrap">
+          {formatDate(fms.endDate) || "-"}
+        </TableCell>
+        <FmsTableActions
+          id={fms._id || fms.id}
+          handleChangeAction={handleChangeAction}
+          fms={fms}
+        />
+      </TableRow>
+    ));
+
+  const tabConfigs = [
+    { value: "upcoming", label: "Upcoming", data: upcomingFMS },
+    { value: "ongoing", label: "Ongoing", data: onGoingFMS },
+    { value: "completed", label: "Completed", data: completedFMS },
+    { value: "onhold", label: "On Hold", data: onHoldFMS },
+    { value: "stopped", label: "Stopped", data: stoppedFMS },
+    { value: "terminated", label: "Terminated", data: terminatedFMS },
+  ];
+
   return (
-    <div className="m-4">
-      <Card className="shadow-lg">
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-2xl text-blue-700 font-semibold">
-            FMS Status
-          </CardTitle>
-          <div className="flex items-center gap-2">
-            <div className="relative">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50/30 p-4">
+      <Card className="border-0 shadow-lg bg-white/80 backdrop-blur-sm">
+        <CardHeader className="border-b border-gray-200/50">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <div className="p-2 bg-blue-100 rounded-lg">
+                <Zap className="w-5 h-5 text-blue-600" />
+              </div>
+              <CardTitle className="text-xl font-bold text-gray-900">
+                FMS Status
+              </CardTitle>
+            </div>
+
+            <div className="relative w-full sm:w-[280px]">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400 pointer-events-none" />
               <Input
                 type="search"
                 placeholder="Search FMS..."
-                className="pl-8 sm:w-[300px] md:w-[200px] lg:w-[300px]"
-                onChange={(e) => setSearchTerm(e.target.value)}
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setPage(1);
+                }}
+                className="h-9 w-full pl-9 rounded-lg border-slate-200 bg-white text-xs text-slate-800 placeholder:text-slate-400 shadow-2xs focus-visible:border-indigo-400 focus-visible:ring-2 focus-visible:ring-indigo-500/15"
               />
             </div>
           </div>
         </CardHeader>
-        <CardContent>
+
+        <CardContent className="">
           <Tabs value={activeTab} onValueChange={handleTabChange}>
-            <TabsList>
-              <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
-              <TabsTrigger value="ongoing">Ongoing</TabsTrigger>
-              <TabsTrigger value="completed">Completed</TabsTrigger>
-              <TabsTrigger value="onhold">On Hold</TabsTrigger>
-              <TabsTrigger value="stopped">Stopped</TabsTrigger>
-              <TabsTrigger value="terminated">Terminated</TabsTrigger>
-            </TabsList>
-            {/* --- Upcoming FMSs Tab --- */}
-            <TabsContent value="upcoming" className="mt-4">
-              <div className="overflow-x-auto">
-                <Table>
-                  <FmsTableHeader />
-                  <TableBody>
-                    {Array.isArray(upcomingFMS) && upcomingFMS.length > 0 ? (
-                      upcomingFMS.map((fms) => (
-                        <TableRow
-                          key={fms.instanceId}
-                          className="hover:bg-muted/50"
-                        >
-                          <TableCell className="font-medium whitespace-nowrap">
-                            {fms.instanceId || "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {formatDate(fms.createdAt) || "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {fms.instanceName || "-"}
-                          </TableCell>{" "}
-                          <TableCell className="whitespace-nowrap">
-                            {triggerSourceMap[fms.triggerType] || "-"}
-                          </TableCell>
-                          {/* <TableCell className="whitespace-nowrap">""</TableCell> */}
-                          {/* <TableCell className="whitespace-nowrap">
-                          {fms.endDate}
-                        </TableCell> */}
-                          {/* <TableCell className="whitespace-nowrap">
-                            {fms.srManager ? fms.srManager.name : "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {fms.manager ? fms.manager.name : "-"}
-                          </TableCell> */}
-                          <TableCell className="whitespace-nowrap">
-                            {formatDate(fms.startDate) || "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {formatDate(fms.endDate) || "-"}
-                          </TableCell>
-                          {/* <TableCell className="whitespace-nowrap">
-                            {getStatusBadge(formatLabel(fms.status)) || "-"}
-                          </TableCell> */}
-                          {/* <TableCell className="whitespace-nowrap min-w-[180px]">
-                            <div className="flex flex-col gap-1">
-                              <div className="flex justify-between text-xs text-slate-600">
-                                <span>
-                                  {fms.progress?.completedTasks || 0}/
-                                  {fms.progress?.totalTasks || 0}
-                                </span>
-                                <span>{fms.progress?.rate || 0}%</span>
-                              </div>
-                              <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                                <div
-                                  className={cn(
-                                    "h-full transition-all",
-                                    fms.progress?.rate === 100
-                                      ? "bg-green-500"
-                                      : fms.progress?.rate > 0
-                                        ? "bg-blue-500"
-                                        : "bg-gray-400",
-                                  )}
-                                  style={{
-                                    width: `${fms.progress?.rate || 0}%`,
-                                  }}
-                                />
-                              </div>
-                            </div>
-                          </TableCell> */}
-                          <FmsTableActions
-                            id={fms._id || fms.id}
-                            handleChangeAction={handleChangeAction}
-                            fms={fms}
-                          />
-                        </TableRow>
-                      ))
-                    ) : (
-                      <TableCell
-                        colSpan={9}
-                        className="p-6 text-center text-gray-500"
-                      >
-                        <div className="flex flex-col items-center gap-2">
-                          <span>No FMS found</span>
-                          {/* <span className="text-xs text-gray-400">
-                            Try creating a new template
-                          </span> */}
-                        </div>
-                      </TableCell>
-                    )}
-                  </TableBody>
-                </Table>
-                <DataPagination
-                  page={page}
-                  limit={limit}
-                  total={pagination?.total || 0}
-                  totalPages={pagination?.pages || 1}
-                  onPageChange={(p) => setPage(p)}
-                  onLimitChange={(l) => {
-                    setLimit(l);
-                    setPage(1); // reset page when limit changes
-                  }}
-                />
-              </div>
-            </TabsContent>
-            {/* --- Ongoing FMSs Tab --- */}
-            <TabsContent value="ongoing" className="mt-4">
-              <div className="overflow-x-auto">
-                <Table>
-                  <FmsTableHeader />
-                  <TableBody>
-                    {Array.isArray(onGoingFMS) && onGoingFMS.length > 0 ? (
-                      onGoingFMS.map((fms) => (
-                        <TableRow
-                          key={fms.instanceId}
-                          className="hover:bg-muted/50"
-                        >
-                          <TableCell className="font-medium whitespace-nowrap">
-                            {fms.instanceId || "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {formatDate(fms.createdAt) || "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {fms.instanceName || "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {triggerSourceMap[fms.triggerType] || "-"}
-                          </TableCell>
-                          {/* <TableCell className="whitespace-nowrap">""</TableCell> */}
-                          {/* <TableCell className="whitespace-nowrap">
-                          {fms.endDate}
-                        </TableCell> */}
-                          {/* <TableCell className="whitespace-nowrap">
-                            {fms.srManager ? fms.srManager.name : "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {fms.manager ? fms.manager.name : "-"}
-                          </TableCell> */}
-                          <TableCell className="whitespace-nowrap">
-                            {formatDate(fms.startDate) || "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {formatDate(fms.endDate) || "-"}
-                          </TableCell>
+            {/* Elevated Segmented Tabs Bar */}
+            <div className="mb-3 rounded-xl border border-slate-200/90 bg-slate-50/70 p-2 shadow-2xs">
+              <TabsList className="inline-flex flex-wrap h-auto items-center rounded-lg bg-slate-200/70 p-1 text-slate-600">
+                {tabConfigs.map((tab) => (
+                  <TabsTrigger
+                    key={tab.value}
+                    value={tab.value}
+                    className="rounded-md px-3.5 py-1.5 text-xs font-semibold transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-2xs cursor-pointer"
+                  >
+                    {tab.label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </div>
 
-                          {/* <TableCell className="whitespace-nowrap">
-                            {getStatusBadge(formatLabel(fms.status)) || "-"}
-                          </TableCell> */}
-                          {/* <TableCell className="whitespace-nowrap min-w-[180px]">
-                            <div className="flex flex-col gap-1">
-                              <div className="flex justify-between text-xs text-slate-600">
-                                <span>
-                                  {fms.progress?.completedTasks || 0}/
-                                  {fms.progress?.totalTasks || 0}
-                                </span>
-                                <span>{fms.progress?.rate || 0}%</span>
-                              </div>
-
-                              <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                                <div
-                                  className={cn(
-                                    "h-full transition-all",
-                                    fms.progress?.rate === 100
-                                      ? "bg-green-500"
-                                      : fms.progress?.rate > 0
-                                        ? "bg-blue-500"
-                                        : "bg-gray-400",
-                                  )}
-                                  style={{
-                                    width: `${fms.progress?.rate || 0}%`,
-                                  }}
-                                />
-                              </div>
-                            </div>
-                          </TableCell> */}
-                          <FmsTableActions
-                            id={fms._id || fms.id}
-                            handleChangeAction={handleChangeAction}
-                            fms={fms}
-                          />
-                        </TableRow>
-                      ))
-                    ) : (
-                      <TableCell
-                        colSpan={9}
-                        className="p-6 text-center text-gray-500"
-                      >
-                        <div className="flex flex-col items-center gap-2">
-                          <span>No FMS found</span>
-                          {/* <span className="text-xs text-gray-400">
-                            Try creating a new template
-                          </span> */}
-                        </div>
-                      </TableCell>
-                    )}
-                  </TableBody>
-                </Table>
-                <DataPagination
-                  page={page}
-                  limit={limit}
-                  total={pagination?.total || 0}
-                  totalPages={pagination?.pages || 1}
-                  onPageChange={(p) => setPage(p)}
-                  onLimitChange={(l) => {
-                    setLimit(l);
-                    setPage(1); // reset page when limit changes
-                  }}
-                />
-              </div>
-            </TabsContent>{" "}
-            {/* --- Completed FMSs Tab --- */}
-            <TabsContent value="completed" className="mt-4">
-              <div className="overflow-x-auto">
-                <Table>
+            {tabConfigs.map((tab) => (
+              <TabsContent key={tab.value} value={tab.value} className="mt-0">
+                <Table
+                  storageKey="fms-upcoming-ongoing-table"
+                  stickyActions={true}
+                  isLoading={loading}
+                  loadingText={`Loading ${tab.label.toLowerCase()} FMS...`}
+                  emptyMessage="No FMS found."
+                >
                   <FmsTableHeader />
-                  <TableBody>
-                    {Array.isArray(completedFMS) && completedFMS.length > 0 ? (
-                      completedFMS.map((fms) => (
-                        <TableRow
-                          key={fms.instanceId}
-                          className="hover:bg-muted/50"
-                        >
-                          <TableCell className="font-medium whitespace-nowrap">
-                            {fms.instanceId || "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {formatDate(fms.createdAt) || "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {fms.instanceName || "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {triggerSourceMap[fms.triggerType] || "-"}
-                          </TableCell>
-                          {/* <TableCell className="whitespace-nowrap">""</TableCell> */}
-                          {/* <TableCell className="whitespace-nowrap">
-                          {fms.endDate}
-                        </TableCell> */}
-                          {/* <TableCell className="whitespace-nowrap">
-                            {fms.srManager ? fms.srManager.name : "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {fms.manager ? fms.manager.name : "-"}
-                          </TableCell> */}
-                          <TableCell className="whitespace-nowrap">
-                            {formatDate(fms.startDate) || "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {formatDate(fms.endDate) || "-"}
-                          </TableCell>
-                          {/* <TableCell className="whitespace-nowrap">
-                            {getStatusBadge(formatLabel(fms.status)) || "-"}
-                          </TableCell> */}
-                          {/* <TableCell className="whitespace-nowrap min-w-[180px]">
-                            <div className="flex flex-col gap-1">
-                              <div className="flex justify-between text-xs text-slate-600">
-                                <span>
-                                  {fms.progress?.completedTasks || 0}/
-                                  {fms.progress?.totalTasks || 0}
-                                </span>
-                                <span>{fms.progress?.rate || 0}%</span>
-                              </div>
-
-                              <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                                <div
-                                  className={cn(
-                                    "h-full transition-all",
-                                    fms.progress?.rate === 100
-                                      ? "bg-green-500"
-                                      : fms.progress?.rate > 0
-                                        ? "bg-blue-500"
-                                        : "bg-gray-400",
-                                  )}
-                                  style={{
-                                    width: `${fms.progress?.rate || 0}%`,
-                                  }}
-                                />
-                              </div>
-                            </div>
-                          </TableCell> */}
-                          <FmsTableActions
-                            id={fms._id || fms.id}
-                            handleChangeAction={handleChangeAction}
-                            fms={fms}
-                          />
-                        </TableRow>
-                      ))
-                    ) : (
-                      <TableCell
-                        colSpan={9}
-                        className="p-6 text-center text-gray-500"
-                      >
-                        <div className="flex flex-col items-center gap-2">
-                          <span>No FMS found</span>
-                          {/* <span className="text-xs text-gray-400">
-                            Try creating a new template
-                          </span> */}
-                        </div>
-                      </TableCell>
-                    )}
-                  </TableBody>
+                  <TableBody>{renderFmsRows(tab.data)}</TableBody>
                 </Table>
-                <DataPagination
-                  page={page}
-                  limit={limit}
-                  total={pagination?.total || 0}
-                  totalPages={pagination?.pages || 1}
-                  onPageChange={(p) => setPage(p)}
-                  onLimitChange={(l) => {
-                    setLimit(l);
-                    setPage(1); // reset page when limit changes
-                  }}
-                />
-              </div>
-            </TabsContent>
-            {/* On Hold FMS's Tab */}
-            <TabsContent value="onhold" className="mt-4">
-              <div className="overflow-x-auto">
-                <Table>
-                  <FmsTableHeader />
-                  <TableBody>
-                    {Array.isArray(onHoldFMS) && onHoldFMS.length > 0 ? (
-                      onHoldFMS.map((fms) => (
-                        <TableRow
-                          key={fms.instanceId}
-                          className="hover:bg-muted/50"
-                        >
-                          <TableCell className="font-medium whitespace-nowrap">
-                            {fms.instanceId || "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {formatDate(fms.createdAt) || "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {fms.instanceName || "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {triggerSourceMap[fms.triggerType] || "-"}
-                          </TableCell>
-                          {/* <TableCell className="whitespace-nowrap">""</TableCell> */}
-                          {/* <TableCell className="whitespace-nowrap">
-                          {fms.endDate}
-                        </TableCell> */}
-                          {/* <TableCell className="whitespace-nowrap">
-                            {fms.srManager ? fms.srManager.name : "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {fms.manager ? fms.manager.name : "-"}
-                          </TableCell> */}
-                          <TableCell className="whitespace-nowrap">
-                            {formatDate(fms.startDate) || "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {formatDate(fms.endDate) || "-"}
-                          </TableCell>
-                          {/* <TableCell className="whitespace-nowrap">
-                            {getStatusBadge(formatLabel(fms.status)) || "-"}
-                          </TableCell> */}
-                          {/* <TableCell className="whitespace-nowrap min-w-[180px]">
-                            <div className="flex flex-col gap-1">
-                              <div className="flex justify-between text-xs text-slate-600">
-                                <span>
-                                  {fms.progress?.completedTasks || 0}/
-                                  {fms.progress?.totalTasks || 0}
-                                </span>
-                                <span>{fms.progress?.rate || 0}%</span>
-                              </div>
 
-                              <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                                <div
-                                  className={cn(
-                                    "h-full transition-all",
-                                    fms.progress?.rate === 100
-                                      ? "bg-green-500"
-                                      : fms.progress?.rate > 0
-                                        ? "bg-blue-500"
-                                        : "bg-gray-400",
-                                  )}
-                                  style={{
-                                    width: `${fms.progress?.rate || 0}%`,
-                                  }}
-                                />
-                              </div>
-                            </div>
-                          </TableCell> */}
-                          <FmsTableActions
-                            id={fms._id || fms.id}
-                            handleChangeAction={handleChangeAction}
-                            fms={fms}
-                          />
-                        </TableRow>
-                      ))
-                    ) : (
-                      <TableCell
-                        colSpan={9}
-                        className="p-6 text-center text-gray-500"
-                      >
-                        <div className="flex flex-col items-center gap-2">
-                          <span>No FMS found</span>
-                          {/* <span className="text-xs text-gray-400">
-                            Try creating a new template
-                          </span> */}
-                        </div>
-                      </TableCell>
-                    )}
-                  </TableBody>
-                </Table>
-                <DataPagination
-                  page={page}
-                  limit={limit}
-                  total={pagination?.total || 0}
-                  totalPages={pagination?.pages || 1}
-                  onPageChange={(p) => setPage(p)}
-                  onLimitChange={(l) => {
-                    setLimit(l);
-                    setPage(1); // reset page when limit changes
-                  }}
-                />
-              </div>
-            </TabsContent>
-            {/* Stopped FMS's Tab */}
-            <TabsContent value="stopped" className="mt-4">
-              <div className="overflow-x-auto">
-                <Table>
-                  <FmsTableHeader />
-                  <TableBody>
-                    {Array.isArray(stoppedFMS) && stoppedFMS.length > 0 ? (
-                      stoppedFMS.map((fms) => (
-                        <TableRow
-                          key={fms.instanceId}
-                          className="hover:bg-muted/50"
-                        >
-                          <TableCell className="font-medium whitespace-nowrap">
-                            {fms.instanceId || "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {formatDate(fms.createdAt) || "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {fms.instanceName || "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {triggerSourceMap[fms.triggerType] || "-"}
-                          </TableCell>
-                          {/* <TableCell className="whitespace-nowrap">""</TableCell> */}
-                          {/* <TableCell className="whitespace-nowrap">
-                          {fms.endDate}
-                        </TableCell> */}
-                          {/* <TableCell className="whitespace-nowrap">
-                            {fms.srManager ? fms.srManager.name : "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {fms.manager ? fms.manager.name : "-"}
-                          </TableCell> */}
-                          <TableCell className="whitespace-nowrap">
-                            {formatDate(fms.startDate) || "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {formatDate(fms.endDate) || "-"}
-                          </TableCell>
-                          {/* <TableCell className="whitespace-nowrap">
-                            {getStatusBadge(formatLabel(fms.status)) || "-"}
-                          </TableCell> */}
-                          {/* <TableCell className="whitespace-nowrap min-w-[180px]">
-                            <div className="flex flex-col gap-1">
-                              <div className="flex justify-between text-xs text-slate-600">
-                                <span>
-                                  {fms.progress?.completedTasks || 0}/
-                                  {fms.progress?.totalTasks || 0}
-                                </span>
-                                <span>{fms.progress?.rate || 0}%</span>
-                              </div>
-
-                              <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                                <div
-                                  className={cn(
-                                    "h-full transition-all",
-                                    fms.progress?.rate === 100
-                                      ? "bg-green-500"
-                                      : fms.progress?.rate > 0
-                                        ? "bg-blue-500"
-                                        : "bg-gray-400",
-                                  )}
-                                  style={{
-                                    width: `${fms.progress?.rate || 0}%`,
-                                  }}
-                                />
-                              </div>
-                            </div>
-                          </TableCell> */}
-                          <FmsTableActions
-                            id={fms._id || fms.id}
-                            handleChangeAction={handleChangeAction}
-                            fms={fms}
-                          />
-                        </TableRow>
-                      ))
-                    ) : (
-                      <TableCell
-                        colSpan={9}
-                        className="p-6 text-center text-gray-500"
-                      >
-                        <div className="flex flex-col items-center gap-2">
-                          <span>No FMS found</span>
-                          {/* <span className="text-xs text-gray-400">
-                            Try creating a new template
-                          </span> */}
-                        </div>
-                      </TableCell>
-                    )}
-                  </TableBody>
-                </Table>
-                <DataPagination
-                  page={page}
-                  limit={limit}
-                  total={pagination?.total || 0}
-                  totalPages={pagination?.pages || 1}
-                  onPageChange={(p) => setPage(p)}
-                  onLimitChange={(l) => {
-                    setLimit(l);
-                    setPage(1); // reset page when limit changes
-                  }}
-                />
-              </div>
-            </TabsContent>
-            {/* Terminated FMS's Tab */}
-            <TabsContent value="terminated" className="mt-4">
-              <div className="overflow-x-auto">
-                <Table>
-                  <FmsTableHeader />
-                  <TableBody>
-                    {Array.isArray(terminatedFMS) &&
-                    terminatedFMS.length > 0 ? (
-                      terminatedFMS.map((fms) => (
-                        <TableRow
-                          key={fms.instanceId}
-                          className="hover:bg-muted/50"
-                        >
-                          <TableCell className="font-medium whitespace-nowrap">
-                            {fms.instanceId || "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {formatDate(fms.createdAt) || "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {fms.instanceName || "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {triggerSourceMap[fms.triggerType] || "-"}
-                          </TableCell>
-                          {/* <TableCell className="whitespace-nowrap">""</TableCell> */}
-                          {/* <TableCell className="whitespace-nowrap">
-                          {fms.endDate}
-                        </TableCell> */}
-                          {/* <TableCell className="whitespace-nowrap">
-                            {fms.srManager ? fms.srManager.name : "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {fms.manager ? fms.manager.name : "-"}
-                          </TableCell> */}
-                          <TableCell className="whitespace-nowrap">
-                            {formatDate(fms.startDate) || "-"}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {formatDate(fms.endDate) || "-"}
-                          </TableCell>
-                          {/* <TableCell className="whitespace-nowrap">
-                            {getStatusBadge(formatLabel(fms.status)) || "-"}
-                          </TableCell> */}
-                          {/* <TableCell className="whitespace-nowrap min-w-[180px]">
-                            <div className="flex flex-col gap-1">
-                              <div className="flex justify-between text-xs text-slate-600">
-                                <span>
-                                  {fms.progress?.completedTasks || 0}/
-                                  {fms.progress?.totalTasks || 0}
-                                </span>
-                                <span>{fms.progress?.rate || 0}%</span>
-                              </div>
-
-                              <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                                <div
-                                  className={cn(
-                                    "h-full transition-all",
-                                    fms.progress?.rate === 100
-                                      ? "bg-green-500"
-                                      : fms.progress?.rate > 0
-                                        ? "bg-blue-500"
-                                        : "bg-gray-400",
-                                  )}
-                                  style={{
-                                    width: `${fms.progress?.rate || 0}%`,
-                                  }}
-                                />
-                              </div>
-                            </div>
-                          </TableCell> */}
-                          <FmsTableActions
-                            id={fms._id || fms.id}
-                            handleChangeAction={handleChangeAction}
-                            fms={fms}
-                          />
-                        </TableRow>
-                      ))
-                    ) : (
-                      <TableCell
-                        colSpan={9}
-                        className="p-6 text-center text-gray-500"
-                      >
-                        <div className="flex flex-col items-center gap-2">
-                          <span>No FMS found</span>
-                          {/* <span className="text-xs text-gray-400">
-                            Try creating a new template
-                          </span> */}
-                        </div>
-                      </TableCell>
-                    )}
-                  </TableBody>
-                </Table>
-                <DataPagination
-                  page={page}
-                  limit={limit}
-                  total={pagination?.total || 0}
-                  totalPages={pagination?.pages || 1}
-                  onPageChange={(p) => setPage(p)}
-                  onLimitChange={(l) => {
-                    setLimit(l);
-                    setPage(1); // reset page when limit changes
-                  }}
-                />
-              </div>
-            </TabsContent>
+                <div className="mt-4">
+                  <DataPagination
+                    page={page}
+                    limit={limit}
+                    total={pagination?.total || 0}
+                    totalPages={pagination?.pages || 1}
+                    onPageChange={(p) => setPage(p)}
+                    onLimitChange={(l) => {
+                      setLimit(l);
+                      setPage(1);
+                    }}
+                  />
+                </div>
+              </TabsContent>
+            ))}
           </Tabs>
         </CardContent>
       </Card>

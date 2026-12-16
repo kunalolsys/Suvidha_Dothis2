@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
   Plus,
@@ -10,21 +10,17 @@ import {
   ListChecks,
   CheckCircle,
   AlertCircle,
-  ArrowUp,
-  ArrowDown,
-  ArrowUpDown,
   ChevronDown,
   ChevronUp,
+  Users as UsersIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
 
 import * as XLSX from "xlsx";
-import Papa from "papaparse";
 import {
   fetchUsers,
   deleteUser,
-  addUser,
   exportUsers,
   importUsers,
 } from "../../redux/slices/user/userSlice";
@@ -108,11 +104,13 @@ const Users = () => {
   const [sortBy, setSortBy] = useState("name");
   const [sortOrder, setSortOrder] = useState("asc");
   const [selectedStatus, setSelectedStatus] = useState("active");
+
   const handleNameSort = () => {
     setSortBy("name");
     setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"));
-    setPage(1); // Sort change par page 1 par reset karein
+    setPage(1);
   };
+
   useEffect(() => {
     dispatch(
       fetchUsers({
@@ -149,37 +147,15 @@ const Users = () => {
     }
   }, [userStatus, userError]);
 
-  // If users already exist and we dispatch a refresh, don't hide the table; show a small inline spinner
   const isRefreshing = userStatus === "loading" && users && users.length > 0;
 
-  // const filteredUsers = useMemo(() => {
-  //   return users.filter((user) => {
-  //     const matchesSearchTerm =
-  //       user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-  //       user.email.toLowerCase().includes(searchTerm.toLowerCase());
-
-  //     const matchesDepartment =
-  //       selectedDepartment === "all" ||
-  //       user.department?.some((d) => d._id === selectedDepartment);
-
-  //     const matchesRole =
-  //       selectedRole === "all" || user.role?._id === selectedRole;
-
-  //     const matchesShift =
-  //       selectedShift === "all" || user.assignShift?._id === selectedShift;
-
-  //     return (
-  //       matchesSearchTerm && matchesDepartment && matchesRole && matchesShift
-  //     );
-  //   });
-  // }, [users, searchTerm, selectedDepartment, selectedRole, selectedShift]);
   const { permissions, isSuper } = useSelector((state) => state.permissions);
   const { currentUser } = useSelector((state) => state.users);
   const isAdmin =
     Boolean(isSuper) ||
     String(currentUser?.role?.name || "").toLowerCase() === "admin" ||
     String(currentUser?.role?.name || "").toLowerCase() === "super";
-  // Destructure clean capability flags
+
   const { canCreate, canRead, canUpdate, canDelete } = getSubmodulePermissions(
     permissions,
     "users",
@@ -214,8 +190,6 @@ const Users = () => {
           await dispatch(deleteUser(userId)).unwrap();
           toast.success("User deleted successfully");
 
-          // 🔥 refresh users if needed
-          // dispatch(fetchUsers())
           dispatch(
             fetchUsers({
               page,
@@ -292,13 +266,11 @@ const Users = () => {
     setImportResult(null);
     setLoading(true);
 
-    // Dispatch Redux Action
     const promise = dispatch(importUsers(uploadFile)).unwrap();
 
     toast.promise(promise, {
       loading: "Processing user import on server...",
       success: (res) => {
-        // Backend Response Destructuring
         const {
           createdCount = 0,
           updatedCount = 0,
@@ -307,7 +279,6 @@ const Users = () => {
         } = res?.data || {};
         const apiMessage = res?.message || "Import completed successfully.";
 
-        // State update with all metrics
         setImportResult({
           createdCount,
           updatedCount,
@@ -318,7 +289,6 @@ const Users = () => {
 
         setLoading(false);
 
-        // Refresh User Table
         dispatch(
           fetchUsers({
             page,
@@ -353,7 +323,7 @@ const Users = () => {
       },
     });
   };
-  // Export visible users to specified format
+
   const exportVisible = async (format) => {
     try {
       const res = await dispatch(
@@ -365,7 +335,6 @@ const Users = () => {
         }),
       ).unwrap();
 
-      // 1. Safe extraction handling raw array or { success, data } object
       const usersData = Array.isArray(res) ? res : res?.data || [];
 
       if (!usersData || usersData.length === 0) {
@@ -373,7 +342,6 @@ const Users = () => {
         return;
       }
 
-      // 2. 🟢 Super User exclude filter (Checking both raw 'role.name' and formatted 'Role' string)
       const filteredRes = usersData.filter((user) => {
         const roleName = (
           typeof user.role === "object"
@@ -388,7 +356,6 @@ const Users = () => {
         return;
       }
 
-      // 3. 🟢 Clean Row Mapping (Support for pre-formatted Backend Objects)
       const rows = filteredRes.map((user, idx) => {
         return {
           "Sr. No.": idx + 1,
@@ -408,12 +375,6 @@ const Users = () => {
               ? user.role?.displayName || user.role?.name
               : user.role) ||
             "N/A",
-          // Shift:
-          //   user.Shift ||
-          //   (typeof user.assignShift === "object"
-          //     ? user.assignShift?.name
-          //     : user.assignShift) ||
-          //   "N/A",
           "Telegram Username":
             user["Telegram Username"] || user.telegramUserName || "-",
           "Telegram Notifications":
@@ -440,83 +401,114 @@ const Users = () => {
       toast.error("Export failed. See console for details.");
     }
   };
-  // Search Handler in User Listing Component
+
   const handleSearchChange = (e) => {
     const value = e.target.value;
     setSearchTerm(value);
-    setPage(1); // 👈 Critical Fix: Search change hone par page hamesha 1 reset karo
+    setPage(1);
   };
+
   return (
     <Card className="m-6 shadow-lg">
-      <CardHeader>
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <CardTitle className="text-lg font-semibold">
-            Users
-            {isRefreshing && (
-              <div
-                className="inline-block ml-3 animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500"
-                title="Refreshing"
-                aria-hidden
-              />
-            )}
-          </CardTitle>
-          <div className="flex gap-2 ">
-            {canCreate && (
-              <Link
-                to="/setup/add-user"
-                className="flex items-center bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-lg shadow-blue-500/25 border-blue-400 hover:from-blue-600 hover:to-blue-700 px-4 py-2 rounded-xl font-medium transition duration-200 ease-in-out"
-              >
-                <Plus className="mr-2 h-4 w-4" />
-                <span>Add User</span>
-              </Link>
-            )}
+      <CardHeader className="border-b border-slate-200/80 bg-white/60 px-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          {/* Left: Icon Badge + Title & Subtitle */}
+          <div className="flex items-center gap-3.5">
+            <div className="p-2.5 bg-indigo-600 text-white rounded-2xl shadow-md shadow-indigo-600/20">
+              <UsersIcon className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <CardTitle className="text-lg font-bold tracking-tight text-slate-900">
+                  Users
+                </CardTitle>
+                <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 border border-blue-200/70">
+                  Directory
+                </span>
+                {isRefreshing && (
+                  <span
+                    className="inline-block animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-blue-600"
+                    title="Refreshing"
+                    aria-hidden
+                  />
+                )}
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Manage team members, roles, reporting managers, and permissions
+              </p>
+            </div>
+          </div>
+
+          {/* Right: Unified Action Toolbar */}
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Secondary: Export Dropdown */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="ml-auto flex items-center bg-teal-500 rounded-md dark:bg-teal-600 text-sm text-white cursor-pointer px-3 py-1.5 hover:bg-teal-600 transition font-semibold">
-                  <Download className="mr-2 rotate-180 h-5 w-5" /> Export
+                <button
+                  type="button"
+                  className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300 transition-all cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5 rotate-180 text-slate-500" />
+                  <span>Export</span>
+                  <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent>
+              <DropdownMenuContent align="end" className="w-36">
                 <DropdownMenuItem
                   onClick={() => exportVisible("csv")}
-                  className="cursor-pointer"
+                  className="cursor-pointer text-xs font-medium"
                 >
                   CSV
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => exportVisible("xls")}
-                  className="cursor-pointer"
+                  className="cursor-pointer text-xs font-medium"
                 >
                   XLS
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => exportVisible("xlsx")}
-                  className="cursor-pointer"
+                  className="cursor-pointer text-xs font-medium"
                 >
                   XLSX
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+
+            {/* Secondary: Bulk Upload */}
             {canCreate && (
-              <Button
-                variant="outline"
+              <button
+                type="button"
                 onClick={() => setIsBulkUploadOpen(true)}
+                className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300 transition-all cursor-pointer"
               >
-                <Download className="mr-2 h-4 w-4" />
-                Bulk Upload Users
-              </Button>
+                <UploadCloud className="h-3.5 w-3.5 text-slate-500" />
+                <span>Bulk Upload</span>
+              </button>
+            )}
+
+            {/* Primary CTA: Add User */}
+            {canCreate && (
+              <Link
+                to="/setup/add-user"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 active:scale-[0.99] transition-all"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Add User</span>
+              </Link>
             )}
           </div>
         </div>
       </CardHeader>
-      <CardContent>
+
+      <CardContent className="">
         {/* --- Filters --- */}
         <div className="flex flex-col md:flex-row gap-2 mb-4">
           <Input
             placeholder="Search by name, email or employee code..."
             value={searchTerm}
-            onChange={(e) => handleSearchChange(e)}
-            className="max-w-lg"
+            onChange={handleSearchChange}
+            className="max-w-xs"
           />
           <Select
             onValueChange={handleDepartmentChange}
@@ -540,6 +532,7 @@ const Users = () => {
               )}
             </SelectContent>
           </Select>
+
           <Select onValueChange={handleRoleChange} value={selectedRole}>
             <SelectTrigger className="w-full md:w-[180px]">
               <SelectValue placeholder="All Roles" />
@@ -559,25 +552,7 @@ const Users = () => {
               )}
             </SelectContent>
           </Select>
-          {/* <Select onValueChange={handleShiftChange} value={selectedShift}>
-            <SelectTrigger className="w-full md:w-[180px]">
-              <SelectValue placeholder="All Shifts" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Shifts</SelectItem>
-              {workShiftStatus === "loading" ? (
-                <SelectItem value="loading" disabled>
-                  Loading...
-                </SelectItem>
-              ) : (
-                workShifts.map((shift) => (
-                  <SelectItem key={shift._id} value={shift._id}>
-                    {shift.name}
-                  </SelectItem>
-                ))
-              )}
-            </SelectContent>
-          </Select> */}
+
           {isAdmin && (
             <Select
               onValueChange={(value) => {
@@ -592,7 +567,6 @@ const Users = () => {
               <SelectContent>
                 <SelectItem value="all">All Status</SelectItem>
                 <SelectItem value="active">Active</SelectItem>
-                {/* <SelectItem value="inactive">Inactive</SelectItem> */}
                 <SelectItem value="deleted">Deleted</SelectItem>
               </SelectContent>
             </Select>
@@ -601,7 +575,14 @@ const Users = () => {
 
         {/* --- Users Table --- */}
         <div className="overflow-x-auto">
-          <Table>
+          <Table
+            storageKey="users-table"
+            isLoading={
+              userStatus === "loading" && (!users || users.length === 0)
+            }
+            loadingText="Loading users..."
+            emptyMessage="No users found."
+          >
             <TableHeader>
               <TableRow>
                 <TableHead>Employee Code</TableHead>
@@ -609,19 +590,16 @@ const Users = () => {
                 {/* Clickable Name Column with Server-Side Asc/Desc Sort */}
                 <TableHead
                   onClick={handleNameSort}
-                  className="cursor-pointer select-none group hover:bg-slate-100/80 transition-colors"
+                  className="cursor-pointer select-none group"
                 >
                   <div className="inline-flex items-center gap-2 py-1">
-                    <span className="font-semibold text-gray-800 group-hover:text-blue-600 transition-colors">
-                      Name
-                    </span>
+                    <span>Name</span>
 
-                    {/* A-Z / Z-A Pill Badge */}
                     <span
                       className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md border transition-all ${
                         sortBy === "name"
-                          ? "bg-blue-50 text-blue-600 border-blue-200"
-                          : "bg-gray-50 text-gray-400 border-gray-200 group-hover:text-gray-600"
+                          ? "bg-blue-500/20 text-blue-200 border-blue-400/40"
+                          : "bg-white/10 text-slate-300 border-white/15 group-hover:text-white"
                       }`}
                     >
                       {sortBy === "name" && sortOrder === "desc"
@@ -629,20 +607,19 @@ const Users = () => {
                         : "A-Z"}
                     </span>
 
-                    {/* Stacked Up/Down Arrows */}
                     <span className="flex flex-col -space-y-1.5">
                       <ChevronUp
                         className={`h-3.5 w-3.5 transition-colors ${
                           sortBy === "name" && sortOrder === "asc"
-                            ? "text-blue-600 stroke-[2.75]"
-                            : "text-gray-300 group-hover:text-gray-400"
+                            ? "text-blue-400 stroke-[2.75]"
+                            : "text-slate-400 group-hover:text-slate-200"
                         }`}
                       />
                       <ChevronDown
                         className={`h-3.5 w-3.5 transition-colors ${
                           sortBy === "name" && sortOrder === "desc"
-                            ? "text-blue-600 stroke-[2.75]"
-                            : "text-gray-300 group-hover:text-gray-400"
+                            ? "text-blue-400 stroke-[2.75]"
+                            : "text-slate-400 group-hover:text-slate-200"
                         }`}
                       />
                     </span>
@@ -653,7 +630,6 @@ const Users = () => {
                 <TableHead>Email</TableHead>
                 <TableHead>Department(s)</TableHead>
                 <TableHead>Primary Role</TableHead>
-                {/* <TableHead>Shifts</TableHead> */}
                 <TableHead>Telegram Notification</TableHead>
                 <TableHead>Telegram Username</TableHead>
                 {isAdmin && <TableHead>Status</TableHead>}
@@ -663,16 +639,10 @@ const Users = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {userStatus === "loading" && (!users || users.length === 0) ? (
-                <TableRow>
-                  <TableCell colSpan={8} className="text-center">
-                    Loading...
-                  </TableCell>
-                </TableRow>
-              ) : Array.isArray(users) && users.length > 0 ? (
-                users.map((user, index) => (
+              {Array.isArray(users) &&
+                users.length > 0 &&
+                users.map((user) => (
                   <TableRow key={user._id}>
-                    {/* <TableCell>{(page - 1) * limit + index + 1}</TableCell> */}
                     <TableCell>
                       {(user.employeeCode !== "" ? user.employeeCode : "-") ??
                         "-"}
@@ -681,11 +651,11 @@ const Users = () => {
                     <TableCell>{user.phone}</TableCell>
                     <TableCell>{user.email}</TableCell>
                     <TableCell>
-                      {user.department?.name || user.department || "—"}
+                      {Array.isArray(user.department)
+                        ? user.department.map((d) => d.name).join(", ")
+                        : user.department?.name || user.department || "—"}
                     </TableCell>
-                    {/* <TableCell>{user.reportingManager?.name || ""}</TableCell> */}
                     <TableCell>{user.role?.displayName || ""}</TableCell>
-                    {/* <TableCell>{user.assignShift?.name}</TableCell> */}
                     <TableCell>
                       <span
                         className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${
@@ -698,7 +668,7 @@ const Users = () => {
                           ? "Enabled"
                           : "Disabled"}
                       </span>
-                    </TableCell>{" "}
+                    </TableCell>
                     <TableCell>{user.telegramUserName || "-"}</TableCell>
                     {isAdmin && (
                       <TableCell>
@@ -719,80 +689,87 @@ const Users = () => {
                     )}
                     {(canUpdate || canDelete) && (
                       <TableCell className="text-right">
-                        {canUpdate && (
-                          <Link to={`/setup/edit-user/${user._id}`}>
+                        <div className="inline-flex items-center justify-end gap-1">
+                          {canUpdate && (
+                            <Link to={`/setup/edit-user/${user._id}`}>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-muted-foreground"
+                              >
+                                <FilePenLine className="h-4 w-4" />
+                              </Button>
+                            </Link>
+                          )}
+                          {/* {canDelete && (
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-8 w-8 text-muted-foreground"
+                              className="h-8 w-8 text-muted-foreground hover:text-red-500"
+                              onClick={() => handleDelete(user._id)}
                             >
-                              <FilePenLine className="h-4 w-4" />
+                              <Trash2 className="h-4 w-4" />
                             </Button>
-                          </Link>
-                        )}
-                        {/* {canDelete && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-muted-foreground hover:text-red-500"
-                            onClick={() => handleDelete(user._id)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        )} */}
+                          )} */}
+                        </div>
                       </TableCell>
                     )}
                   </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={8} className="text-center">
-                    No users found.
-                  </TableCell>
-                </TableRow>
-              )}
+                ))}
             </TableBody>
           </Table>
         </div>
+
         {/* Pagination */}
         {users.length > 0 && (
-          <div className="flex flex-col md:flex-row justify-between items-center mt-6 gap-4">
+          <div className="flex flex-col md:flex-row justify-between items-center mt-4 gap-4 px-2">
             <div className="flex items-center gap-2">
-              <span className="text-sm text-gray-600">Rows per page:</span>
-              <select
-                value={limit}
-                onChange={(e) => {
-                  setLimit(Number(e.target.value));
+              <span className="text-sm text-gray-600 whitespace-nowrap">
+                Rows per page:
+              </span>
+              <Select
+                value={String(limit)}
+                onValueChange={(val) => {
+                  setLimit(Number(val));
                   setPage(1);
                 }}
-                className="border border-gray-300 rounded px-3 py-1 text-sm"
                 disabled={loading}
               >
-                <option value={5}>5</option>
-                <option value={10}>10</option>
-                <option value={20}>20</option>
-                <option value={50}>50</option>
-              </select>
+                <SelectTrigger className="w-[72px] h-8 bg-white">
+                  <SelectValue placeholder={limit} />
+                </SelectTrigger>
+                <SelectContent position="popper" side="top" sideOffset={4}>
+                  <SelectItem value="5">5</SelectItem>
+                  <SelectItem value="10">10</SelectItem>
+                  <SelectItem value="20">20</SelectItem>
+                  <SelectItem value="50">50</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
+
             <div className="flex items-center gap-2">
-              <button
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page === 1 || loading}
-                className="px-4 py-2 border border-gray-300 rounded-lg text-gray-600 bg-gray-100 hover:bg-gray-200 disabled:opacity-40 transition"
-              >
-                Previous
-              </button>
-              <span className="text-sm text-gray-700 font-medium">
+              <span className="text-sm text-gray-700 font-medium mr-2">
                 Page <span className="font-bold">{page}</span> of{" "}
                 <span className="font-bold">{totalPages || 1}</span>
               </span>
-              <button
+              <Button
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page === 1 || loading}
+                variant="outline"
+                size="sm"
+                className="h-8"
+              >
+                Previous
+              </Button>
+              <Button
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page === totalPages || loading}
-                className="px-4 py-2 border border-gray-300 rounded-lg text-gray-600 bg-gray-100 hover:bg-gray-200 disabled:opacity-40 transition"
+                variant="outline"
+                size="sm"
+                className="h-8"
               >
                 Next
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -858,10 +835,6 @@ const Users = () => {
                     <code className="bg-gray-200 px-1 rounded">Department</code>{" "}
                     (Exact Dept Name)
                   </li>
-                  {/* <li>
-                    <code className="bg-gray-200 px-1 rounded">Shift</code>{" "}
-                    (Exact Shift Name)
-                  </li> */}
                   <li>
                     <code className="bg-gray-200 px-1 rounded">Password</code>{" "}
                     (Required for new, optional on update)
@@ -919,7 +892,6 @@ const Users = () => {
               </div>
             </div>
           ) : (
-            /* 🟢 UPDATED IMPORT COMPLETE RESPONSE UI */
             <div className="py-6 space-y-6">
               <div className="text-center">
                 <h3 className="text-xl font-bold text-gray-800">
@@ -932,9 +904,7 @@ const Users = () => {
                 )}
               </div>
 
-              {/* 3 Metric Cards for Created, Updated, and Errors */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {/* Created Users */}
                 <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-center">
                   <CheckCircle className="w-8 h-8 text-green-600 mx-auto mb-2" />
                   <p className="text-3xl font-extrabold text-green-700">
@@ -945,7 +915,6 @@ const Users = () => {
                   </p>
                 </div>
 
-                {/* Updated Users */}
                 <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg text-center">
                   <CheckCircle className="w-8 h-8 text-blue-600 mx-auto mb-2" />
                   <p className="text-3xl font-extrabold text-blue-700">
@@ -956,7 +925,6 @@ const Users = () => {
                   </p>
                 </div>
 
-                {/* Error Rows */}
                 <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-center">
                   <AlertCircle className="w-8 h-8 text-red-600 mx-auto mb-2" />
                   <p className="text-3xl font-extrabold text-red-700">
@@ -970,7 +938,6 @@ const Users = () => {
                 </div>
               </div>
 
-              {/* General Error Alert if any */}
               {importResult.generalError && (
                 <div className="p-3 bg-red-100 border border-red-300 text-red-700 text-sm rounded-md text-center">
                   An unexpected error occurred: {importResult.generalError}

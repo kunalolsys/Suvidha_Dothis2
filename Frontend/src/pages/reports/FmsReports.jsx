@@ -17,6 +17,14 @@ import {
   RadialBar,
 } from "recharts";
 import {
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  Table,
+} from "../../components/ui/table";
+import {
   AlertCircle,
   CheckCircle2,
   Clock,
@@ -466,12 +474,11 @@ const FmsReports = () => {
     dateRange,
   ]);
 
-  /* ── 🟢 FIXED Metrics (Uses global templateStats instead of paginated tasks) ── */
+  /* ── Metrics (Uses global templateStats instead of paginated tasks) ── */
   const metrics = useMemo(() => {
     const stats = data.templateStats || [];
     const total = data.pagination.total || 0;
 
-    // Aggregate global overdue, completed, and pending counts from templateStats
     const overdue = stats.reduce((acc, curr) => acc + (curr.overdue || 0), 0);
     const completed = stats.reduce(
       (acc, curr) => acc + (curr.completed || 0),
@@ -553,40 +560,23 @@ const FmsReports = () => {
   return (
     <div style={S.page}>
       {/* ── Page Header ── */}
-      <div style={{ marginBottom: "24px" }}>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "flex-start",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: "12px",
-          }}
-        >
+      <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 bg-white/70 px-6 py-4 rounded-2xl shadow-2xs">
+        {/* Left: Icon Badge + Title & Date Range Subtitle */}
+        <div className="flex items-center gap-3.5">
+          <div
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-xs"
+            style={{
+              background: `linear-gradient(135deg, ${TOKEN.accent}, ${TOKEN.accent2})`,
+            }}
+          >
+            <Zap className="h-5 w-5 text-white" />
+          </div>
+
           <div>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "10px",
-                marginBottom: "6px",
-              }}
-            >
-              <div
-                style={{
-                  background: `linear-gradient(135deg, ${TOKEN.accent}, ${TOKEN.accent2})`,
-                  borderRadius: "12px",
-                  padding: "10px",
-                  display: "flex",
-                }}
-              >
-                <Zap size={20} color="#fff" />
-              </div>
+            <div className="flex items-center gap-2">
               <h1
+                className="text-lg sm:text-xl font-bold tracking-tight m-0"
                 style={{
-                  fontSize: "24px",
-                  fontWeight: 800,
-                  margin: 0,
                   background: `linear-gradient(90deg, ${TOKEN.text}, ${TOKEN.muted})`,
                   WebkitBackgroundClip: "text",
                   WebkitTextFillColor: "transparent",
@@ -594,33 +584,41 @@ const FmsReports = () => {
               >
                 FMS Reports
               </h1>
+              <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 border border-blue-200/70">
+                Analytics
+              </span>
             </div>
-            {data.dateRange?.start && (
+
+            {data.dateRange?.start ? (
               <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  color: TOKEN.muted,
-                  fontSize: "13px",
-                }}
+                className="flex items-center gap-1.5 text-xs mt-0.5"
+                style={{ color: TOKEN.muted }}
               >
-                <Calendar size={13} />
-                {data.dateRange.start} — {data.dateRange.end}
+                <Calendar className="h-3.5 w-3.5 shrink-0" />
+                <span>
+                  {data.dateRange.start} — {data.dateRange.end}
+                </span>
               </div>
+            ) : (
+              <p className="text-xs text-slate-500 mt-0.5 m-0">
+                Monitor workflow execution metrics, turnaround times, and record
+                logs
+              </p>
             )}
           </div>
-          {!loading && data.pagination.total > 0 && (
-            <div style={{ display: "flex", gap: "8px" }}>
-              <span style={S.badge(TOKEN.green, "rgba(16,185,129,0.1)")}>
-                {data.pagination.total} records
-              </span>
-              <span style={S.badge(TOKEN.accent, "rgba(59,130,246,0.1)")}>
-                {period}
-              </span>
-            </div>
-          )}
         </div>
+
+        {/* Right: Record Count & Period Badges */}
+        {!loading && data.pagination.total > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span style={S.badge(TOKEN.green, "rgba(16,185,129,0.1)")}>
+              {data.pagination.total} records
+            </span>
+            <span style={S.badge(TOKEN.accent, "rgba(59,130,246,0.1)")}>
+              {period}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* ── Filter Bar ── */}
@@ -739,7 +737,7 @@ const FmsReports = () => {
         )}
       </div>
 
-      {/* ── KPI Cards (🟢 Fixed Accurate Totals) ── */}
+      {/* ── KPI Cards ── */}
       {data.pagination.total > 0 && (
         <div
           style={{
@@ -1049,57 +1047,68 @@ const FmsReports = () => {
                   </span>
                 </div>
               </div>
-              <div style={{ overflowX: "auto" }}>
-                <table style={S.table}>
-                  <thead>
-                    <tr>
-                      {[
-                        "#",
-                        "Task ID",
-                        "Description",
-                        "Template",
-                        "Assigned To",
-                        "Assigned By",
-                        "Dept",
-                        "Frequency",
-                        "Planned Start",
-                        "Due Date",
-                        "Status",
-                      ].map((h) => (
-                        <th key={h} style={S.th}>
-                          {h}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
+
+              <div className="p-4">
+                <Table
+                  storageKey="tab-task-details-table"
+                  isLoading={loading}
+                  loadingText="Loading tasks..."
+                  emptyMessage="No tasks found"
+                  defaultRows={10}
+                  fixedHeight={true}
+                >
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead
+                        pin="left"
+                        columnLabel="#"
+                        className="w-[54px]"
+                      >
+                        #
+                      </TableHead>
+                      <TableHead pin="left" columnLabel="Task ID">
+                        Task ID
+                      </TableHead>
+                      <TableHead columnLabel="Description">
+                        Description
+                      </TableHead>
+                      <TableHead columnLabel="Template">Template</TableHead>
+                      <TableHead columnLabel="Assigned To">
+                        Assigned To
+                      </TableHead>
+                      <TableHead columnLabel="Assigned By">
+                        Assigned By
+                      </TableHead>
+                      <TableHead columnLabel="Dept">Dept</TableHead>
+                      <TableHead columnLabel="Frequency">Frequency</TableHead>
+                      <TableHead columnLabel="Planned Start">
+                        Planned Start
+                      </TableHead>
+                      <TableHead columnLabel="Due Date">Due Date</TableHead>
+                      <TableHead pin="right" columnLabel="Status">
+                        Status
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+
+                  <TableBody>
                     {data.tasks.map((t, idx) => {
                       const sm = STATUS_META[t.status] || {
                         color: TOKEN.muted,
                         bg: TOKEN.border,
                         label: t.status,
                       };
-                      const row = idx % 2 === 0;
+
                       return (
-                        <tr
-                          key={t._id || idx}
-                          style={{
-                            background: row ? "transparent" : "#F8FAFC",
-                          }}
-                        >
-                          <td
-                            style={{
-                              ...S.td,
-                              color: TOKEN.muted,
-                              fontSize: "12px",
-                            }}
-                          >
+                        <TableRow key={t._id || idx}>
+                          <TableCell className="text-slate-500 text-xs">
                             {(data.pagination.current - 1) *
                               data.pagination.limit +
                               idx +
                               1}
-                          </td>
-                          <td style={S.td}>
+                          </TableCell>
+
+                          <TableCell>
                             <span
                               style={{
                                 fontFamily: "monospace",
@@ -1113,28 +1122,33 @@ const FmsReports = () => {
                             >
                               {t.taskId || t.TaskId}
                             </span>
-                          </td>
-                          <td style={{ ...S.td, maxWidth: "200px" }}>
+                          </TableCell>
+
+                          <TableCell>
                             <div
                               style={{
+                                maxWidth: "220px",
                                 fontSize: "13px",
                                 fontWeight: 500,
                                 overflow: "hidden",
                                 textOverflow: "ellipsis",
                                 whiteSpace: "nowrap",
                               }}
+                              title={t.description || t.title}
                             >
                               {t.description || t.title}
                             </div>
-                          </td>
-                          <td style={S.td}>
+                          </TableCell>
+
+                          <TableCell>
                             <div
                               style={{ fontSize: "12px", color: TOKEN.muted }}
                             >
                               {t.fmsInstanceId?.instanceName || "—"}
                             </div>
-                          </td>
-                          <td style={S.td}>
+                          </TableCell>
+
+                          <TableCell>
                             <div
                               style={{
                                 display: "flex",
@@ -1154,27 +1168,26 @@ const FmsReports = () => {
                                   fontSize: "11px",
                                   fontWeight: 700,
                                   color: "#fff",
+                                  flexShrink: 0,
                                 }}
                               >
                                 {t.assignedTo?.name?.charAt(0) || "?"}
                               </div>
-                              <div>
-                                <div
-                                  style={{
-                                    fontSize: "13px",
-                                    fontWeight: 500,
-                                  }}
-                                >
-                                  {t.assignedTo?.name || "—"}
-                                </div>
+                              <div
+                                style={{ fontSize: "13px", fontWeight: 500 }}
+                              >
+                                {t.assignedTo?.name || "—"}
                               </div>
                             </div>
-                          </td>
-                          <td style={S.td}>{t.assignedBy?.name || "—"}</td>
-                          <td style={S.td}>
+                          </TableCell>
+
+                          <TableCell>{t.assignedBy?.name || "—"}</TableCell>
+
+                          <TableCell>
                             {t.departmentOfAssignToUser?.name || "—"}
-                          </td>
-                          <td style={S.td}>
+                          </TableCell>
+
+                          <TableCell>
                             <span
                               style={{
                                 fontSize: "12px",
@@ -1187,10 +1200,10 @@ const FmsReports = () => {
                             >
                               {t.frequency || "—"}
                             </span>
-                          </td>
-                          <td
+                          </TableCell>
+
+                          <TableCell
                             style={{
-                              ...S.td,
                               fontSize: "12px",
                               color: TOKEN.muted,
                               whiteSpace: "nowrap",
@@ -1206,10 +1219,10 @@ const FmsReports = () => {
                                   },
                                 )
                               : "Pending"}
-                          </td>
-                          <td
+                          </TableCell>
+
+                          <TableCell
                             style={{
-                              ...S.td,
                               fontSize: "12px",
                               whiteSpace: "nowrap",
                             }}
@@ -1233,17 +1246,18 @@ const FmsReports = () => {
                                   )
                                 : "Pending"}
                             </div>
-                          </td>
-                          <td style={S.td}>
+                          </TableCell>
+
+                          <TableCell>
                             <span style={S.badge(sm.color, sm.bg)}>
                               {sm.label}
                             </span>
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       );
                     })}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
 
               {/* Pagination */}

@@ -6,8 +6,6 @@ import {
   Search,
   RefreshCcw,
   Clock,
-  User,
-  AlertCircle,
   CheckCircle2,
   Loader2,
 } from "lucide-react";
@@ -31,16 +29,17 @@ import {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "../components/ui/tooltip"; // Ya "../components/ui/tooltip"
+} from "../components/ui/tooltip";
 import api from "../lib/api";
 import { useSelector } from "react-redux";
 import { getSubmodulePermissions } from "../utils/permissionUtils";
+
 const AdminExtensionApprovals = () => {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [reviewingId, setReviewingId] = useState(null);
-  const [editableDays, setEditableDays] = useState({}); // 🟢 Store custom approved days per request
+  const [editableDays, setEditableDays] = useState({});
   const { permissions, isSuper } = useSelector((state) => state.permissions);
 
   // Destructure clean capability flags
@@ -49,6 +48,7 @@ const AdminExtensionApprovals = () => {
     "extension_approvals",
     isSuper,
   );
+
   const fetchRequests = async () => {
     setLoading(true);
     try {
@@ -96,7 +96,7 @@ const AdminExtensionApprovals = () => {
       const res = await api.post("/task-extension/review", {
         requestId,
         action,
-        approvedDays: action === "APPROVE" ? approvedDays : undefined, // 🟢 Send custom days
+        approvedDays: action === "APPROVE" ? approvedDays : undefined,
       });
       toast.success(res.data.message || `Request ${action.toLowerCase()}ed!`);
       fetchRequests();
@@ -126,37 +126,40 @@ const AdminExtensionApprovals = () => {
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 p-4 py-4">
       <div className="shadow-xl border-0 overflow-hidden rounded-xl bg-white">
         {/* Header */}
-        <div className="p-4 py-4">
-          <div className="bg-gradient-to-r from-emerald-600 to-teal-700 text-white p-4 border-y border-white/30 rounded-xl flex items-center justify-between">
+        <div className="px-4 pt-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700 px-5 py-4 text-white shadow-sm">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-white/20 rounded-lg backdrop-blur-xs">
-                <ShieldCheck className="h-6 w-6 text-white" />
+              <div className="p-2 bg-white/15 border border-white/20 rounded-xl backdrop-blur-xs shrink-0">
+                <ShieldCheck className="h-5 w-5 text-white" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold tracking-tight">
+                <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
                   Extension Approvals
                 </h1>
-                <p className="text-xs text-emerald-100 mt-0.5">
+                <p className="mt-0.5 text-xs sm:text-sm text-blue-100/90">
                   Single-click review for task due date extension requests
                 </p>
               </div>
             </div>
+
             <Button
-              variant="outline"
+              type="button"
+              variant="secondary"
               size="sm"
               onClick={fetchRequests}
-              className="bg-white/10 hover:bg-white/20 text-white border-white/30"
+              className="self-start sm:self-auto bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-xs shadow-none cursor-pointer"
             >
-              <RefreshCcw className="h-4 w-4 mr-1.5" /> Refresh
+              <RefreshCcw className="w-3.5 h-3.5 mr-1.5" />
+              Refresh
             </Button>
           </div>
         </div>
 
-        <div className="p-4 pt-0">
+        <div className="p-4">
           {/* Metric Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
             <Card className="bg-gradient-to-br from-amber-50 to-amber-100 border-amber-200">
-              <CardContent className="p-4 flex items-center justify-between">
+              <CardContent className="p-3 flex items-center justify-between">
                 <div>
                   <p className="text-xs font-medium text-amber-700">
                     Pending Requests
@@ -172,7 +175,7 @@ const AdminExtensionApprovals = () => {
             </Card>
 
             <Card className="bg-gradient-to-br from-emerald-50 to-emerald-100 border-emerald-200">
-              <CardContent className="p-4 flex items-center justify-between">
+              <CardContent className="p-3 flex items-center justify-between">
                 <div>
                   <p className="text-xs font-medium text-emerald-700">
                     Ready to Approve
@@ -189,22 +192,39 @@ const AdminExtensionApprovals = () => {
           </div>
 
           {/* Search Filter */}
-          <div className="flex gap-3 p-3 bg-gray-50 rounded-lg border mb-4">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <Input
-                placeholder="Search by User Name, Task ID or Title..."
-                className="pl-9 bg-white text-xs h-9"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
+          <div className="mb-3 rounded-xl border border-slate-200/90 bg-white shadow-2xs overflow-hidden">
+            <div className="flex items-center gap-2.5 p-3 bg-gradient-to-b from-slate-50/70 to-white">
+              <div className="relative flex-1 min-w-[220px]">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400 pointer-events-none" />
+                <Input
+                  placeholder="Search by User Name, Task ID or Title..."
+                  className="h-9 pl-9 pr-8 rounded-lg border-slate-200 bg-white text-xs text-slate-800 placeholder:text-slate-400 shadow-2xs focus-visible:border-indigo-400 focus-visible:ring-2 focus-visible:ring-indigo-500/15 transition-all"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+                {searchTerm && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchTerm("")}
+                    title="Clear search"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-semibold cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
           {/* Approvals Table */}
-          <div className="overflow-x-auto border rounded-lg">
-            <Table>
-              <TableHeader className="bg-gray-50">
+          <TooltipProvider delayDuration={150}>
+            <Table
+              storageKey={`admin-extension-approvals-${canUpdate ? 1 : 0}`}
+              isLoading={loading}
+              loadingText="Loading approval requests..."
+              emptyMessage="No pending extension requests right now."
+            >
+              <TableHeader>
                 <TableRow>
                   <TableHead className="w-16">Sr. No.</TableHead>
                   <TableHead>Requested By</TableHead>
@@ -216,20 +236,15 @@ const AdminExtensionApprovals = () => {
                   <TableHead>New Due Date (If Approved)</TableHead>
                   <TableHead>Reason</TableHead>
                   {canUpdate && (
-                    <TableHead className="text-center">
-                      Single-Click Actions
+                    <TableHead pin="right" className="text-center">
+                      Actions
                     </TableHead>
                   )}
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {loading ? (
-                  <TableRow>
-                    <TableCell colSpan={10} className="text-center py-10">
-                      <RefreshCcw className="h-6 w-6 animate-spin text-emerald-500 mx-auto" />
-                    </TableCell>
-                  </TableRow>
-                ) : filteredRequests.length > 0 ? (
+                {!loading &&
+                  filteredRequests.length > 0 &&
                   filteredRequests.map((req, idx) => {
                     const currentApprovedDays =
                       editableDays[req._id] ?? req.requestedExtensionDays;
@@ -243,14 +258,14 @@ const AdminExtensionApprovals = () => {
                     );
 
                     return (
-                      <TableRow key={req._id} className="hover:bg-slate-50/70">
+                      <TableRow key={req._id}>
                         <TableCell>{idx + 1}</TableCell>
                         <TableCell>
                           <div className="flex flex-col">
-                            <span className="font-semibold text-xs text-gray-900">
+                            <span className="font-semibold text-xs text-slate-900">
                               {req.requestedBy?.name || "-"}
                             </span>
-                            <span className="text-[11px] text-gray-400">
+                            <span className="text-[11px] text-slate-400">
                               {req.requestedBy?.employeeCode ||
                                 req.requestedBy?.email}
                             </span>
@@ -259,10 +274,10 @@ const AdminExtensionApprovals = () => {
                         <TableCell className="font-mono text-xs font-semibold text-blue-600">
                           {req.taskId?.TaskId || "-"}
                         </TableCell>
-                        <TableCell className="font-medium text-gray-900 max-w-xs truncate">
+                        <TableCell className="font-medium text-slate-900 max-w-xs truncate">
                           {req.taskId?.title}
                         </TableCell>
-                        <TableCell className="text-xs text-gray-600 whitespace-nowrap">
+                        <TableCell className="text-xs text-slate-600 whitespace-nowrap">
                           {moment(req.currentDueDate).format("DD MMM YYYY")}
                         </TableCell>
                         <TableCell>
@@ -271,7 +286,7 @@ const AdminExtensionApprovals = () => {
                           </Badge>
                         </TableCell>
 
-                        {/* 🟢 Editable Approved Days Field */}
+                        {/* Editable Approved Days Field */}
                         <TableCell>
                           <div className="flex items-center gap-1.5">
                             <Input
@@ -283,7 +298,7 @@ const AdminExtensionApprovals = () => {
                               }
                               className="w-20 h-8 text-xs font-semibold text-center border-emerald-300 focus-visible:ring-emerald-500"
                             />
-                            <span className="text-xs text-gray-500">days</span>
+                            <span className="text-xs text-slate-500">days</span>
                           </div>
                         </TableCell>
 
@@ -298,10 +313,10 @@ const AdminExtensionApprovals = () => {
                             placement="topLeft"
                             content={
                               <div className="w-64 p-1 space-y-1">
-                                <p className="text-xs font-bold text-gray-800">
+                                <p className="text-xs font-bold text-slate-800">
                                   Reason for Request:
                                 </p>
-                                <p className="text-xs text-gray-600 bg-gray-50 p-2 rounded-md border whitespace-pre-wrap">
+                                <p className="text-xs text-slate-600 bg-slate-50 p-2 rounded-md border whitespace-pre-wrap">
                                   {req.reason || "No specific reason provided."}
                                 </p>
                               </div>
@@ -314,77 +329,65 @@ const AdminExtensionApprovals = () => {
                         </TableCell>
                         {canUpdate && (
                           <TableCell className="text-center">
-                            <TooltipProvider delayDuration={150}>
-                              <div className="flex items-center justify-center gap-1.5">
-                                {/* 🟢 Single-Click Approve Button */}
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button
-                                      size="icon"
-                                      variant="ghost"
-                                      disabled={
-                                        reviewingId === req._id || validDays < 1
-                                      }
-                                      onClick={() =>
-                                        handleReview(req._id, "APPROVE")
-                                      }
-                                      className="h-8 w-8 rounded-lg text-emerald-600 bg-emerald-50 hover:bg-emerald-100 hover:text-emerald-700 transition-all duration-200 cursor-pointer disabled:opacity-50"
-                                    >
-                                      {reviewingId === req._id ? (
-                                        <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
-                                      ) : (
-                                        <Check className="h-4 w-4 stroke-[2.5]" />
-                                      )}
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent side="top">
-                                    <p className="text-xs font-medium">
-                                      Approve (+{validDays} Days)
-                                    </p>
-                                  </TooltipContent>
-                                </Tooltip>
+                            <div className="flex items-center justify-center gap-1.5">
+                              {/* Single-Click Approve Button */}
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    disabled={
+                                      reviewingId === req._id || validDays < 1
+                                    }
+                                    onClick={() =>
+                                      handleReview(req._id, "APPROVE")
+                                    }
+                                    className="h-7 w-7 rounded-lg text-emerald-600 bg-emerald-50 hover:bg-emerald-100 hover:text-emerald-700 transition-colors cursor-pointer disabled:opacity-50"
+                                  >
+                                    {reviewingId === req._id ? (
+                                      <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-600" />
+                                    ) : (
+                                      <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+                                    )}
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent side="top">
+                                  <p className="text-xs font-medium">
+                                    Approve (+{validDays} Days)
+                                  </p>
+                                </TooltipContent>
+                              </Tooltip>
 
-                                {/* 🔴 Single-Click Reject Button */}
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button
-                                      size="icon"
-                                      variant="ghost"
-                                      disabled={reviewingId === req._id}
-                                      onClick={() =>
-                                        handleReview(req._id, "REJECT")
-                                      }
-                                      className="h-8 w-8 rounded-lg text-rose-600 bg-rose-50 hover:bg-rose-100 hover:text-rose-700 transition-all duration-200 cursor-pointer disabled:opacity-50"
-                                    >
-                                      <X className="h-4 w-4 stroke-[2.5]" />
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent side="top">
-                                    <p className="text-xs font-medium text-rose-600">
-                                      Reject Request
-                                    </p>
-                                  </TooltipContent>
-                                </Tooltip>
-                              </div>
-                            </TooltipProvider>
+                              {/* Single-Click Reject Button */}
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    disabled={reviewingId === req._id}
+                                    onClick={() =>
+                                      handleReview(req._id, "REJECT")
+                                    }
+                                    className="h-7 w-7 rounded-lg text-rose-600 bg-rose-50 hover:bg-rose-100 hover:text-rose-700 transition-colors cursor-pointer disabled:opacity-50"
+                                  >
+                                    <X className="h-3.5 w-3.5 stroke-[2.5]" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent side="top">
+                                  <p className="text-xs font-medium text-rose-600">
+                                    Reject Request
+                                  </p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </div>
                           </TableCell>
                         )}
                       </TableRow>
                     );
-                  })
-                ) : (
-                  <TableRow>
-                    <TableCell
-                      colSpan={10}
-                      className="text-center py-8 text-gray-500 text-xs"
-                    >
-                      No pending extension requests right now.
-                    </TableCell>
-                  </TableRow>
-                )}
+                  })}
               </TableBody>
             </Table>
-          </div>
+          </TooltipProvider>
         </div>
       </div>
     </div>

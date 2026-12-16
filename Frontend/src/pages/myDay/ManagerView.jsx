@@ -305,19 +305,19 @@ const TaskProgress = ({ completed, total }) => {
 
 // Stats Cards Component
 const StatsCards = ({ allTaskCounts, selectedStat, onStatClick }) => {
-  if (!allTaskCounts) return null;
+  // if (!allTaskCounts) return null;
   const getCardClass = (type, color) => `
     cursor-pointer transition-all duration-200 transform hover:scale-105
     ${selectedStat === type ? `ring-2 ring-${color}-500 shadow-lg scale-105` : ""}
   `;
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+    <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
       <Card
         className={`${getCardClass("total", "blue")} bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200`}
         onClick={() => onStatClick("total")}
       >
-        <CardContent className="p-4">
+        <CardContent className="p-2">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-blue-600">
@@ -337,7 +337,7 @@ const StatsCards = ({ allTaskCounts, selectedStat, onStatClick }) => {
         className={`${getCardClass("pending", "yellow")} bg-gradient-to-br from-yellow-50 to-yellow-100 border-yellow-200`}
         onClick={() => onStatClick("pending")}
       >
-        <CardContent className="p-4">
+        <CardContent className="p-2">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-yellow-700">Pending</p>
@@ -356,7 +356,7 @@ const StatsCards = ({ allTaskCounts, selectedStat, onStatClick }) => {
         className={`${getCardClass("overdue", "red")} bg-gradient-to-br from-red-50 to-red-100 border-red-200`}
         onClick={() => onStatClick("overdue")}
       >
-        <CardContent className="p-4">
+        <CardContent className="p-2">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-red-600">Overdue</p>
@@ -374,7 +374,7 @@ const StatsCards = ({ allTaskCounts, selectedStat, onStatClick }) => {
         className={`${getCardClass("completed", "green")} bg-gradient-to-br from-green-50 to-green-100 border-green-200`}
         onClick={() => onStatClick("completed")}
       >
-        <CardContent className="p-4">
+        <CardContent className="p-2">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-green-600">Completed</p>
@@ -421,93 +421,134 @@ const FilterBar = ({
   };
 
   return (
-    <div className="flex flex-col md:flex-row gap-3 p-4 bg-gray-50 rounded-lg border">
-      <div className="relative flex-1">
-        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-        <Input
-          placeholder="Search by Task ID or Title..."
-          className="pl-10 bg-white"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-        />
-      </div>
+    <div className="mb-2 rounded-xl border border-slate-200/90 bg-white shadow-2xs overflow-visible">
+      <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 p-3 bg-gradient-to-b from-slate-50/70 to-white">
+        {/* Search Input */}
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400 pointer-events-none" />
+          <Input
+            placeholder="Search by Task ID or Title..."
+            className="h-9 w-full pl-9 pr-8 rounded-lg border-slate-200 bg-white text-xs text-slate-800 placeholder:text-slate-400 shadow-2xs focus-visible:border-indigo-400 focus-visible:ring-2 focus-visible:ring-indigo-500/15 transition-all"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => setSearchTerm("")}
+              title="Clear search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-semibold cursor-pointer"
+            >
+              ✕
+            </button>
+          )}
+        </div>
 
-      <div className="flex flex-col sm:flex-row gap-2 flex-[2]">
-        <AntdSelect
-          showSearch
-          allowClear
-          placeholder="All Doers"
-          className="w-full"
-          style={{ minWidth: 160 }}
-          value={selectedDoer === "all" ? undefined : selectedDoer}
-          onChange={(val) => handleFilterChange(setSelectedDoer, val || "all")}
-          optionFilterProp="label"
-          options={[
-            { value: "all", label: "All Doers" },
-            ...doers.map((doer) => ({
-              value: doer._id,
-              label: doer.name,
-            })),
-          ]}
-        />
-        <Select
-          value={selectedFilterStatus}
-          onValueChange={onFilterStatusChange}
-        >
-          <SelectTrigger className="w-full bg-white">
-            <SelectValue placeholder="All Statuses" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Statuses</SelectItem>
-            <SelectItem value="Pending">Pending</SelectItem>
-            <SelectItem value="Completed">Completed</SelectItem>
-            <SelectItem value="Overdue">Overdue</SelectItem>
-            <SelectItem value="Due Today">Due Today</SelectItem>
-            <SelectItem value="Reopened">Re-opened</SelectItem>
-          </SelectContent>
-        </Select>
-        {engineViewTab === "fms" && (
+        {/* Doer, Status & Template Dropdowns */}
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+          <AntdSelect
+            showSearch
+            allowClear
+            placeholder="All Doers"
+            className="w-[170px]"
+            style={{ height: 36 }}
+            value={selectedDoer === "all" ? undefined : selectedDoer}
+            onChange={(val) =>
+              handleFilterChange(setSelectedDoer, val || "all")
+            }
+            optionFilterProp="label"
+            options={[
+              { value: "all", label: "All Doers" },
+              ...doers.map((doer) => ({
+                value: doer._id,
+                label: doer.name,
+              })),
+            ]}
+          />
+
           <Select
-            value={selectedTemplate}
-            onValueChange={(val) => setSelectedTemplate(val)}
-            disabled={loading}
+            value={selectedFilterStatus}
+            onValueChange={onFilterStatusChange}
           >
-            <SelectTrigger className="w-full bg-white">
-              <SelectValue
-                placeholder={loading ? "Loading..." : "All Templates"}
-              />
+            <SelectTrigger className="h-9 w-[150px] rounded-lg border-slate-200 bg-white text-xs font-medium text-slate-700 shadow-2xs hover:border-slate-300 focus:ring-2 focus:ring-indigo-500/15">
+              <SelectValue placeholder="All Statuses" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all" className="font-semibold text-blue-700">
-                All Templates
+              <SelectItem value="all" className="text-xs">
+                All Statuses
               </SelectItem>
-              {templates.map((template) => (
-                <SelectItem key={template._id} value={template._id}>
-                  {template.templateName} ({template.fmsId})
-                </SelectItem>
-              ))}
+              <SelectItem value="Pending" className="text-xs">
+                Pending
+              </SelectItem>
+              <SelectItem value="Completed" className="text-xs">
+                Completed
+              </SelectItem>
+              <SelectItem value="Overdue" className="text-xs">
+                Overdue
+              </SelectItem>
+              <SelectItem value="Due Today" className="text-xs">
+                Due Today
+              </SelectItem>
+              <SelectItem value="Reopened" className="text-xs">
+                Re-opened
+              </SelectItem>
             </SelectContent>
           </Select>
+
+          {engineViewTab === "fms" && (
+            <Select
+              value={selectedTemplate}
+              onValueChange={(val) => setSelectedTemplate(val)}
+              disabled={loading}
+            >
+              <SelectTrigger className="h-9 w-[170px] rounded-lg border-slate-200 bg-white text-xs font-medium text-slate-700 shadow-2xs hover:border-slate-300 focus:ring-2 focus:ring-indigo-500/15">
+                <SelectValue
+                  placeholder={loading ? "Loading..." : "All Templates"}
+                />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem
+                  value="all"
+                  className="text-xs font-semibold text-blue-700"
+                >
+                  All Templates
+                </SelectItem>
+                {templates.map((template) => (
+                  <SelectItem
+                    key={template._id}
+                    value={template._id}
+                    className="text-xs"
+                  >
+                    {template.templateName} ({template.fmsId})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </div>
+
+        {/* Export Action */}
+        {showExport && (
+          <Button
+            type="button"
+            className="h-9 px-3.5 rounded-lg bg-slate-900 hover:bg-indigo-600 text-white text-xs font-semibold whitespace-nowrap shadow-2xs transition-colors cursor-pointer shrink-0"
+            onClick={onExport}
+            disabled={isExporting}
+          >
+            {isExporting ? (
+              <>
+                <RefreshCcw className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                Exporting...
+              </>
+            ) : (
+              <>
+                <Upload className="mr-1.5 h-3.5 w-3.5" />
+                Export CSV
+              </>
+            )}
+          </Button>
         )}
       </div>
-
-      {showExport && (
-        <Button
-          className="bg-gray-800 hover:bg-gray-900 text-white whitespace-nowrap"
-          onClick={onExport}
-          disabled={isExporting}
-        >
-          {isExporting ? (
-            <>
-              <RefreshCcw className="mr-2 h-4 w-4 animate-spin" /> Exporting...
-            </>
-          ) : (
-            <>
-              <Upload className="mr-2 h-4 w-4" /> Export CSV
-            </>
-          )}
-        </Button>
-      )}
     </div>
   );
 };
@@ -656,13 +697,13 @@ const ManagerView = () => {
   const getSortIcon = (columnKey) => {
     if (sortConfig.key !== columnKey) {
       return (
-        <ArrowUpDown className="h-3.5 w-3.5 text-gray-400 opacity-60 ml-1 inline" />
+        <ArrowUpDown className="h-3.5 w-3.5 text-slate-400 opacity-60 ml-1 inline" />
       );
     }
     return sortConfig.direction === "asc" ? (
-      <ArrowUp className="h-3.5 w-3.5 text-blue-600 ml-1 inline" />
+      <ArrowUp className="h-3.5 w-3.5 text-indigo-300 ml-1 inline" />
     ) : (
-      <ArrowDown className="h-3.5 w-3.5 text-blue-600 ml-1 inline" />
+      <ArrowDown className="h-3.5 w-3.5 text-indigo-300 ml-1 inline" />
     );
   };
 
@@ -785,23 +826,42 @@ const ManagerView = () => {
     };
   }, [socket]);
 
-  const getViewHeading = () => {
-    if (!currentUser || !currentUser.role) return "View";
-    const roleName = currentUser.role.name;
+  const getViewDetails = () => {
+    const roleName = currentUser?.role?.name;
     switch (roleName) {
-      case "Manager":
-        return "Manager View";
-      case "Sr. Manager":
-        return "Sr. Manager View";
-      case "Owner":
-        return "Owner View";
-      case "Admin":
-        return "Admin View";
+      case "manager":
+        return {
+          title: "Manager View",
+          description:
+            "Monitor team task progress, pending approvals, and daily workflow deadlines",
+        };
+      case "sr._manager":
+        return {
+          title: "Sr. Manager View",
+          description:
+            "Oversee department-wide tasks, escalations, and team performance across managers",
+        };
+      case "owner":
+        return {
+          title: "Owner View",
+          description:
+            "Track organization-wide operations, task completion trends, and critical bottlenecks",
+        };
+      case "admin":
+        return {
+          title: "Admin View",
+          description:
+            "Manage and review all assigned tasks, workflows, and operational statuses across teams",
+        };
       default:
-        return "View";
+        return {
+          title: "View",
+          description:
+            "Track and manage assigned tasks, upcoming deadlines, and workflow statuses",
+        };
     }
   };
-  const viewHeading = getViewHeading();
+  const { title: viewHeading, description: viewDescription } = getViewDetails();
 
   useEffect(() => {
     if (currentUser?._id) {
@@ -1047,9 +1107,10 @@ const ManagerView = () => {
       setIsExporting(false);
     }
   };
+
   // --- Dynamic Table Headers ---
   const CommonTableHeaders = () => (
-    <TableHeader className="bg-gray-50">
+    <TableHeader>
       <TableRow>
         <TableHead className="w-[65px] min-w-[65px] whitespace-nowrap">
           Sr. No.
@@ -1060,7 +1121,7 @@ const ManagerView = () => {
 
         {/* Clickable Status Header */}
         <TableHead
-          className="w-[125px] min-w-[125px] whitespace-nowrap cursor-pointer select-none hover:bg-gray-100 transition-colors"
+          className="w-[125px] min-w-[125px] whitespace-nowrap cursor-pointer select-none"
           onClick={() => handleSort("status")}
         >
           <div className="flex items-center gap-1">
@@ -1083,7 +1144,7 @@ const ManagerView = () => {
           dynamicFmsHeaders.map((headerLabel) => (
             <TableHead
               key={headerLabel}
-              className="min-w-[150px] font-semibold text-blue-700 whitespace-nowrap"
+              className="min-w-[150px] font-semibold whitespace-nowrap"
             >
               {headerLabel}
             </TableHead>
@@ -1104,7 +1165,7 @@ const ManagerView = () => {
 
         {/* Clickable Start Date Header */}
         <TableHead
-          className="min-w-[170px] whitespace-nowrap cursor-pointer select-none hover:bg-gray-100 transition-colors"
+          className="min-w-[170px] whitespace-nowrap cursor-pointer select-none"
           onClick={() => handleSort("startDate")}
         >
           <div className="flex items-center gap-1">
@@ -1115,7 +1176,7 @@ const ManagerView = () => {
 
         {/* Clickable Due Date Header */}
         <TableHead
-          className="min-w-[170px] whitespace-nowrap cursor-pointer select-none hover:bg-gray-100 transition-colors"
+          className="min-w-[170px] whitespace-nowrap cursor-pointer select-none"
           onClick={() => handleSort("dueDate")}
         >
           <div className="flex items-center gap-1">
@@ -1126,7 +1187,7 @@ const ManagerView = () => {
 
         {/* Clickable Completed At Header */}
         <TableHead
-          className="min-w-[170px] whitespace-nowrap cursor-pointer select-none hover:bg-gray-100 transition-colors"
+          className="min-w-[170px] whitespace-nowrap cursor-pointer select-none"
           onClick={() => handleSort("completedAt")}
         >
           <div className="flex items-center gap-1">
@@ -1442,9 +1503,9 @@ const ManagerView = () => {
     14 + (engineViewTab === "fms" ? dynamicFmsHeaders.length : 0);
 
   const renderTableContent = () => (
-    <div className="space-y-4">
+    <div className="space-y-2">
       {/* SUB-TAB ENGINE FILTER BUTTONS */}
-      <div className="flex items-center gap-2 border-b pb-3 pt-1">
+      <div className="flex items-center gap-2 pb-3">
         <Button
           variant={engineViewTab === "all" ? "default" : "outline"}
           size="sm"
@@ -1482,8 +1543,11 @@ const ManagerView = () => {
         </Button>
       </div>
 
-      <div className="w-full overflow-x-auto border rounded-lg bg-white">
-        <Table className="min-w-[1800px] w-full">
+      <div className="border rounded-lg bg-white overflow-hidden">
+        <Table
+          storageKey={`manager-tasks-${engineViewTab}-${selectedTemplate || "all"}-${dynamicFmsHeaders.length}`}
+          className="min-w-[1800px] w-full"
+        >
           <CommonTableHeaders />
           <TableBody>
             {isTableLoading ? (
@@ -1532,15 +1596,21 @@ const ManagerView = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 p-4 py-4">
       <div className="shadow-xl border-0 overflow-hidden rounded-xl bg-white">
-        <div className="p-4 py-4">
-          <div className="bg-gradient-to-r from-blue-600 to-purple-700 text-white p-4 border-y border-white/30 rounded-xl">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center">
-              <div>
-                <div className="text-2xl font-bold">{viewHeading}</div>
-              </div>
+        {/* Header */}
+        <div className="px-4 pt-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700 px-5 py-4 text-white shadow-sm">
+            <div>
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
+                {viewHeading}
+              </h1>
+              <p className="mt-0.5 text-xs sm:text-sm text-blue-100/90">
+                {viewDescription}
+              </p>
             </div>
           </div>
         </div>
+
+        {/* Body */}
         <div className="p-4">
           <StatsCards
             allTaskCounts={allTaskCounts}
@@ -1548,12 +1618,8 @@ const ManagerView = () => {
             onStatClick={handleStatClick}
           />
 
-          <Tabs
-            value={activeTab}
-            onValueChange={handleTabChange}
-            className="space-y-6"
-          >
-            <TabsList className="grid w-full grid-cols-3 p-1 bg-gray-100 rounded-lg">
+          <Tabs value={activeTab} onValueChange={handleTabChange}>
+            <TabsList className="grid w-full grid-cols-3 p-1 bg-slate-100 rounded-lg mb-3">
               <TabsTrigger value="today">Today's Task</TabsTrigger>
               <TabsTrigger value="upcoming">Upcoming Tasks</TabsTrigger>
               <TabsTrigger value="completed">Completed Tasks</TabsTrigger>
@@ -1586,15 +1652,15 @@ const ManagerView = () => {
               engineViewTab={engineViewTab}
             />
 
-            <TabsContent value="today" className="">
+            <TabsContent value="today" className="mt-2">
               {renderTableContent()}
             </TabsContent>
 
-            <TabsContent value="upcoming" className="">
+            <TabsContent value="upcoming" className="mt-2">
               {renderTableContent()}
             </TabsContent>
 
-            <TabsContent value="completed" className="">
+            <TabsContent value="completed" className="mt-2">
               {renderTableContent()}
             </TabsContent>
 

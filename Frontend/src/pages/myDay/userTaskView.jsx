@@ -2,6 +2,14 @@ import React, { useState, useCallback, useEffect, useMemo } from "react";
 import api from "../../lib/api";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Select } from "antd";
+import {
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  Table,
+} from "../../components/ui/table";
 
 /* ─── Design tokens ────────────────────────────────────────────────────────── */
 const C = {
@@ -718,7 +726,7 @@ const UserTaskHistory = () => {
     } finally {
       setLoading(false);
     }
-  }, [userId,typeFilter]);
+  }, [userId, typeFilter]);
 
   useEffect(() => {
     fetchTasks();
@@ -773,7 +781,6 @@ const UserTaskHistory = () => {
   }, [tasks, statusFilter, typeFilter, search, sortBy, sortDir]);
 
   const paginated = filtered;
-  //   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
 
   const toggleSort = (col) => {
     if (sortBy === col) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
@@ -959,13 +966,13 @@ const UserTaskHistory = () => {
               <button
                 onClick={() => navigate("/reports/mis")}
                 className="
-      inline-flex items-center justify-center gap-2
-      rounded-xl border px-4 py-2.5
-      text-sm font-semibold
-      transition-all duration-200
-      hover:-translate-y-0.5
-      shadow-sm hover:shadow-md
-    "
+                  inline-flex items-center justify-center gap-2
+                  rounded-xl border px-4 py-2.5
+                  text-sm font-semibold
+                  transition-all duration-200
+                  hover:-translate-y-0.5
+                  shadow-sm hover:shadow-md
+                "
                 style={{
                   background: "#fff",
                   borderColor: C.border2,
@@ -979,13 +986,13 @@ const UserTaskHistory = () => {
               <button
                 onClick={fetchTasks}
                 className="
-      inline-flex items-center justify-center gap-2
-      rounded-xl px-4 py-2.5
-      text-sm font-semibold text-white
-      transition-all duration-200
-      hover:-translate-y-0.5
-      shadow-md
-    "
+                  inline-flex items-center justify-center gap-2
+                  rounded-xl px-4 py-2.5
+                  text-sm font-semibold text-white
+                  transition-all duration-200
+                  hover:-translate-y-0.5
+                  shadow-md
+                "
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -993,9 +1000,6 @@ const UserTaskHistory = () => {
                   background: C.card,
                   border: `1px solid ${C.border2}`,
                   borderRadius: 10,
-                  //   padding: "8px 14px",
-                  //   fontSize: 12,
-                  //   fontWeight: 600,
                   color: C.slate,
                   cursor: "pointer",
                 }}
@@ -1295,337 +1299,248 @@ const UserTaskHistory = () => {
         </div>
 
         {/* ── Table ─────────────────────────────────────────────────────── */}
-        <div
-          style={{
-            background: C.card,
-            border: `1px solid ${C.border}`,
-            borderRadius: 16,
-            overflow: "hidden",
-            boxShadow: "0 1px 4px rgba(0,0,0,0.05)",
-            animation: "fadeUp 0.45s ease",
-          }}
-        >
-          {/* Table header */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns:
-                "38px 110px 1fr 130px 120px 120px 110px 100px 60px",
-              gap: 0,
-              padding: "10px 16px",
-              background: C.surf,
-              borderBottom: `1px solid ${C.border}`,
-              fontSize: 10,
-              fontWeight: 700,
-              letterSpacing: "0.7px",
-              textTransform: "uppercase",
-              color: C.slate2,
-            }}
+        <div style={{ animation: "fadeUp 0.45s ease" }}>
+          <Table
+            storageKey="user-tasks-overview-table"
+            emptyMessage="No tasks found — Try adjusting your filters"
+            defaultRows={10}
+            fixedHeight={true}
           >
-            <span>#</span>
-            <span>Task ID</span>
-            <span
-              onClick={() => toggleSort("title")}
-              style={{
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: 4,
-              }}
-            >
-              Title <SortIcon col="title" />
-            </span>
-            <span>Department</span>
-            <span
-              onClick={() => toggleSort("createdAt")}
-              style={{
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: 4,
-              }}
-            >
-              Created <SortIcon col="createdAt" />
-            </span>
-            <span
-              onClick={() => toggleSort("dueDate")}
-              style={{
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: 4,
-              }}
-            >
-              Due <SortIcon col="dueDate" />
-            </span>
-            <span>Status</span>
-            <span>Checklist</span>
-            <span></span>
-          </div>
+            <TableHeader>
+              <TableRow>
+                <TableHead pin="left" columnLabel="#" className="w-[46px]">
+                  #
+                </TableHead>
 
-          {/* Rows */}
-          {paginated.length === 0 ? (
-            <div style={{ padding: "60px 24px", textAlign: "center" }}>
-              <div style={{ fontSize: 32, marginBottom: 10, opacity: 0.3 }}>
-                📋
-              </div>
-              <div style={{ fontSize: 14, fontWeight: 600, color: C.slate }}>
-                No tasks found
-              </div>
-              <div style={{ fontSize: 12, color: C.slate2, marginTop: 4 }}>
-                Try adjusting your filters
-              </div>
-            </div>
-          ) : (
-            paginated.map((task, idx) => {
-              const st = getStatus(task.status);
-              const rowNum = (page - 1) * PAGE_SIZE + idx + 1;
-              return (
-                <div
-                  key={task._id}
-                  className="task-row"
-                  onClick={() => setSelected(task)}
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns:
-                      "38px 110px 1fr 130px 120px 120px 110px 100px 60px",
-                    gap: 0,
-                    padding: "13px 16px",
-                    borderBottom: `1px solid ${C.border}`,
-                    cursor: "pointer",
-                    alignItems: "center",
-                    background: task.isReopen ? "#FFFBEB" : C.card,
-                  }}
+                <TableHead
+                  pin="left"
+                  columnLabel="Task ID"
+                  className="min-w-[110px]"
                 >
-                  {/* Row num */}
+                  Task ID
+                </TableHead>
+
+                <TableHead columnLabel="Title" className="min-w-[240px]">
                   <span
-                    style={{ fontSize: 11, color: C.slate2, fontWeight: 500 }}
+                    onClick={() => toggleSort("title")}
+                    className="inline-flex items-center gap-1 cursor-pointer select-none"
                   >
-                    {rowNum}
+                    Title <SortIcon col="title" />
                   </span>
+                </TableHead>
 
-                  {/* Task ID */}
+                <TableHead columnLabel="Department" className="min-w-[130px]">
+                  Department
+                </TableHead>
+
+                <TableHead columnLabel="Created" className="min-w-[120px]">
                   <span
-                    style={{
-                      fontFamily: "monospace",
-                      fontSize: 11,
-                      background: C.accentL,
-                      color: C.accent,
-                      padding: "2px 7px",
-                      borderRadius: 6,
-                      border: `1px solid ${C.accentB}`,
-                      fontWeight: 700,
-                      width: "fit-content",
-                    }}
+                    onClick={() => toggleSort("createdAt")}
+                    className="inline-flex items-center gap-1 cursor-pointer select-none"
                   >
-                    {task.TaskId}
+                    Created <SortIcon col="createdAt" />
                   </span>
+                </TableHead>
 
-                  {/* Title + description */}
-                  <div style={{ minWidth: 0 }}>
-                    <div
-                      style={{
-                        fontSize: 13,
-                        fontWeight: 600,
-                        color: C.text,
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 6,
-                      }}
-                    >
-                      {task.title}
-                      {task.isReopen && (
-                        <span
-                          style={{
-                            fontSize: 10,
-                            background: C.amberL,
-                            color: C.amber,
-                            border: `1px solid ${C.amberB}`,
-                            borderRadius: 4,
-                            padding: "1px 5px",
-                            flexShrink: 0,
-                            fontWeight: 700,
-                          }}
-                        >
-                          Reopened
-                        </span>
-                      )}
-                      {task.isDependent && (
-                        <span
-                          style={{
-                            fontSize: 10,
-                            background: C.purpleL,
-                            color: C.purple,
-                            border: "1px solid #DDD6FE",
-                            borderRadius: 4,
-                            padding: "1px 5px",
-                            flexShrink: 0,
-                            fontWeight: 700,
-                          }}
-                        >
-                          Dep.
-                        </span>
-                      )}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: 11,
-                        color: C.slate2,
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                        marginTop: 2,
-                      }}
-                    >
-                      {task.description}
-                    </div>
-                  </div>
-
-                  {/* Department */}
+                <TableHead columnLabel="Due" className="min-w-[120px]">
                   <span
-                    style={{
-                      fontSize: 11,
-                      color: C.slate,
-                      fontWeight: 500,
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                    }}
+                    onClick={() => toggleSort("dueDate")}
+                    className="inline-flex items-center gap-1 cursor-pointer select-none"
                   >
-                    {task.departmentOfAssignToUser?.name || "—"}
+                    Due <SortIcon col="dueDate" />
                   </span>
+                </TableHead>
 
-                  {/* Created */}
-                  <span style={{ fontSize: 11, color: C.slate2 }}>
-                    {fmt(task.createdAt)}
-                  </span>
-
-                  {/* Due */}
-                  <div>
-                    <div
-                      style={{
-                        fontSize: 11,
-                        color:
-                          task.status !== "Completed" &&
-                          task.dueDate &&
-                          new Date(task.dueDate) < new Date()
-                            ? C.red
-                            : C.text2,
-                        fontWeight: 500,
-                      }}
-                    >
-                      {fmt(task.dueDate)}
-                    </div>
-                    <DelayChip task={task} />
-                  </div>
-
-                  {/* Status */}
-                  <div style={{ minWidth: 80 }}>
-                    <Pill
-                      bg={st.bg}
-                      text={st.text}
-                      border={st.border}
-                      dot={st.dot}
-                    >
-                      {st.label}
-                    </Pill>
-                  </div>
-
-                  {/* Checklist */}
-                  <div style={{ minWidth: 80 }}>
-                    <ChecklistBar items={task.checklist} />
-                  </div>
-
-                  {/* Arrow */}
-                  <span
-                    style={{
-                      color: C.slate2,
-                      fontSize: 16,
-                      textAlign: "right",
-                    }}
-                  >
-                    ›
-                  </span>
-                </div>
-              );
-            })
-          )}
-
-          {/* Pagination */}
-          {/* {totalPages > 1 && (
-            <div
-              style={{
-                padding: "14px 20px",
-                borderTop: `1px solid ${C.border}`,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-              }}
-            >
-              <div style={{ fontSize: 12, color: C.slate }}>
-                Page {page} of {totalPages} · {filtered.length} tasks
-              </div>
-              <div style={{ display: "flex", gap: 6 }}>
-                <button
-                  disabled={page === 1}
-                  onClick={() => setPage((p) => p - 1)}
-                  style={{
-                    background: C.surf,
-                    border: `1px solid ${C.border2}`,
-                    borderRadius: 8,
-                    padding: "6px 14px",
-                    fontSize: 12,
-                    fontWeight: 600,
-                    color: page === 1 ? C.slate2 : C.text,
-                    cursor: page === 1 ? "not-allowed" : "pointer",
-                  }}
+                <TableHead
+                  pin="right"
+                  columnLabel="Status"
+                  className="min-w-[110px]"
                 >
-                  ← Prev
-                </button>
-                {Array.from(
-                  { length: Math.min(totalPages, 7) },
-                  (_, i) => i + 1,
-                ).map((p) => (
-                  <button
-                    key={p}
-                    onClick={() => setPage(p)}
+                  Status
+                </TableHead>
+
+                <TableHead columnLabel="Checklist" className="min-w-[100px]">
+                  Checklist
+                </TableHead>
+
+                <TableHead
+                  pin="right"
+                  columnLabel="Details"
+                  className="w-[50px] text-right"
+                ></TableHead>
+              </TableRow>
+            </TableHeader>
+
+            <TableBody>
+              {paginated.map((task, idx) => {
+                const st = getStatus(task.status);
+                const rowNum = (page - 1) * PAGE_SIZE + idx + 1;
+
+                return (
+                  <TableRow
+                    key={task._id}
+                    onClick={() => setSelected(task)}
                     style={{
-                      width: 32,
-                      height: 32,
-                      border: `1px solid ${page === p ? C.accent : C.border2}`,
-                      borderRadius: 8,
-                      fontSize: 12,
-                      fontWeight: page === p ? 700 : 500,
-                      background: page === p ? C.accent : C.surf,
-                      color: page === p ? "#fff" : C.text,
                       cursor: "pointer",
+                      background: task.isReopen ? "#FFFBEB" : undefined,
                     }}
                   >
-                    {p}
-                  </button>
-                ))}
-                <button
-                  disabled={page === totalPages}
-                  onClick={() => setPage((p) => p + 1)}
-                  style={{
-                    background: C.surf,
-                    border: `1px solid ${C.border2}`,
-                    borderRadius: 8,
-                    padding: "6px 14px",
-                    fontSize: 12,
-                    fontWeight: 600,
-                    color: page === totalPages ? C.slate2 : C.text,
-                    cursor: page === totalPages ? "not-allowed" : "pointer",
-                  }}
-                >
-                  Next →
-                </button>
-              </div>
-            </div>
-          )} */}
+                    {/* Row num */}
+                    <TableCell
+                      style={{ fontSize: 11, color: C.slate2, fontWeight: 500 }}
+                    >
+                      {rowNum}
+                    </TableCell>
+
+                    {/* Task ID */}
+                    <TableCell>
+                      <span
+                        style={{
+                          fontFamily: "monospace",
+                          fontSize: 11,
+                          background: C.accentL,
+                          color: C.accent,
+                          padding: "2px 7px",
+                          borderRadius: 6,
+                          border: `1px solid ${C.accentB}`,
+                          fontWeight: 700,
+                          display: "inline-block",
+                        }}
+                      >
+                        {task.TaskId}
+                      </span>
+                    </TableCell>
+
+                    {/* Title + description */}
+                    <TableCell>
+                      <div className="max-w-[280px]">
+                        <div
+                          style={{
+                            fontSize: 13,
+                            fontWeight: 600,
+                            color: C.text,
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 6,
+                          }}
+                        >
+                          <span className="truncate">{task.title}</span>
+                          {task.isReopen && (
+                            <span
+                              style={{
+                                fontSize: 10,
+                                background: C.amberL,
+                                color: C.amber,
+                                border: `1px solid ${C.amberB}`,
+                                borderRadius: 4,
+                                padding: "1px 5px",
+                                flexShrink: 0,
+                                fontWeight: 700,
+                              }}
+                            >
+                              Reopened
+                            </span>
+                          )}
+                          {task.isDependent && (
+                            <span
+                              style={{
+                                fontSize: 10,
+                                background: C.purpleL,
+                                color: C.purple,
+                                border: "1px solid #DDD6FE",
+                                borderRadius: 4,
+                                padding: "1px 5px",
+                                flexShrink: 0,
+                                fontWeight: 700,
+                              }}
+                            >
+                              Dep.
+                            </span>
+                          )}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: 11,
+                            color: C.slate2,
+                            marginTop: 2,
+                          }}
+                          className="truncate"
+                        >
+                          {task.description}
+                        </div>
+                      </div>
+                    </TableCell>
+
+                    {/* Department */}
+                    <TableCell>
+                      <span
+                        style={{
+                          fontSize: 11,
+                          color: C.slate,
+                          fontWeight: 500,
+                        }}
+                      >
+                        {task.departmentOfAssignToUser?.name || "—"}
+                      </span>
+                    </TableCell>
+
+                    {/* Created */}
+                    <TableCell style={{ fontSize: 11, color: C.slate2 }}>
+                      {fmt(task.createdAt)}
+                    </TableCell>
+
+                    {/* Due */}
+                    <TableCell>
+                      <div
+                        style={{
+                          fontSize: 11,
+                          color:
+                            task.status !== "Completed" &&
+                            task.dueDate &&
+                            new Date(task.dueDate) < new Date()
+                              ? C.red
+                              : C.text2,
+                          fontWeight: 500,
+                        }}
+                      >
+                        {fmt(task.dueDate)}
+                      </div>
+                      <DelayChip task={task} />
+                    </TableCell>
+
+                    {/* Status */}
+                    <TableCell>
+                      <Pill
+                        bg={st.bg}
+                        text={st.text}
+                        border={st.border}
+                        dot={st.dot}
+                      >
+                        {st.label}
+                      </Pill>
+                    </TableCell>
+
+                    {/* Checklist */}
+                    <TableCell>
+                      <ChecklistBar items={task.checklist} />
+                    </TableCell>
+
+                    {/* Arrow */}
+                    <TableCell className="text-right">
+                      <span
+                        style={{
+                          color: C.slate2,
+                          fontSize: 16,
+                        }}
+                      >
+                        ›
+                      </span>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
         </div>
       </div>
 

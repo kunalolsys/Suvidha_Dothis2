@@ -221,13 +221,28 @@ export const SelectValue = ({
 
   return <span>{displayValue}</span>;
 };
-export const SelectContent = ({ className, children }) => {
+export const SelectContent = ({
+  className,
+  children,
+  side = "bottom",
+  sideOffset = 6,
+}) => {
   const { open } = useContext(SelectContext);
   if (!open) return null;
+
+  const positionClass = side === "top" ? "bottom-full" : "top-full";
+
+  const offsetStyle =
+    side === "top"
+      ? { marginBottom: `${sideOffset}px` }
+      : { marginTop: `${sideOffset}px` };
+
   return (
     <div
+      style={offsetStyle}
       className={cn(
-        "absolute z-[60] min-w-[8rem] rounded-md border bg-popover text-popover-foreground shadow-md animate-in fade-in-80 bg-white w-full max-h-60 overflow-y-auto",
+        "absolute left-0 z-[60] min-w-[8rem] rounded-md border bg-popover text-popover-foreground shadow-md animate-in fade-in-80 bg-white w-full max-h-60 overflow-y-auto",
+        positionClass,
         className,
       )}
     >
@@ -486,52 +501,74 @@ export const Pagination = ({
   onPageChange,
   isLoading,
 }) => {
-  const totalPages = Math.ceil(totalItems / itemsPerPage);
+  const isAll = String(itemsPerPage).toLowerCase() === "all";
+  const totalPages = isAll ? 1 : Math.ceil(totalItems / Number(itemsPerPage));
 
   if (totalItems === 0) {
     return null;
   }
 
   return (
-    <div className="flex flex-col md:flex-row justify-between items-center mt-6 gap-4 border-t pt-6">
+    <div className="flex flex-col md:flex-row justify-between items-center mt-4 gap-4 px-2">
       <div className="flex items-center gap-2">
-        <span className="text-sm text-gray-600">Rows per page:</span>
-        <select
-          value={itemsPerPage}
-          onChange={(e) => {
-            setItemsPerPage(Number(e.target.value));
+        <span className="text-sm text-gray-600 whitespace-nowrap">
+          Rows per page:
+        </span>
+        <Select
+          value={String(itemsPerPage)}
+          onValueChange={(val) => {
+            setItemsPerPage(val.toLowerCase() === "all" ? "all" : Number(val));
             onPageChange(1);
           }}
-          className="border border-gray-300 rounded px-3 py-1 text-sm bg-white"
           disabled={isLoading}
         >
-          <option value={5}>5</option>
-          <option value={10}>10</option>
-          <option value={20}>20</option>
-          <option value={50}>50</option>
-          <option value={100}>100</option>
-        </select>
+          <SelectTrigger className="w-[72px] h-8 bg-white">
+            <SelectValue placeholder={itemsPerPage} />
+          </SelectTrigger>
+          <SelectContent
+            position="popper"
+            side="top"
+            align="start"
+            sideOffset={6}
+            avoidCollisions={false}
+            className="z-50 min-w-[72px]"
+          >
+            <SelectItem value="5">5</SelectItem>
+            <SelectItem value="10">10</SelectItem>
+            <SelectItem value="20">20</SelectItem>
+            <SelectItem value="50">50</SelectItem>
+            <SelectItem value="100">100</SelectItem>
+            {isAll && <SelectItem value="all">All</SelectItem>}
+          </SelectContent>
+        </Select>
       </div>
-      <div className="flex items-center gap-2">
-        <Button
-          onClick={() => onPageChange((p) => Math.max(1, p - 1))}
-          disabled={currentPage === 1 || isLoading}
-          variant="outline"
-        >
-          Previous
-        </Button>
-        <span className="text-sm text-gray-700 font-medium">
-          Page <span className="font-bold">{currentPage}</span> of{" "}
-          <span className="font-bold">{totalPages || 1}</span>
-        </span>
-        <Button
-          onClick={() => onPageChange((p) => Math.min(totalPages, p + 1))}
-          disabled={currentPage === totalPages || isLoading}
-          variant="outline"
-        >
-          Next
-        </Button>
-      </div>
+
+      {!isAll && (
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-gray-700 font-medium mr-2">
+            Page <span className="font-bold">{currentPage}</span> of{" "}
+            <span className="font-bold">{totalPages || 1}</span>
+          </span>
+          <Button
+            onClick={() => onPageChange((p) => Math.max(1, p - 1))}
+            disabled={currentPage === 1 || isLoading}
+            variant="outline"
+            size="sm"
+            className="h-8"
+          >
+            Previous
+          </Button>
+          <Button
+            onClick={() => onPageChange((p) => Math.min(totalPages, p + 1))}
+            disabled={currentPage === totalPages || isLoading}
+            variant="outline"
+            size="sm"
+            className="h-8"
+          >
+            Next
+          </Button>
+        </div>
+      )}
     </div>
   );
 };

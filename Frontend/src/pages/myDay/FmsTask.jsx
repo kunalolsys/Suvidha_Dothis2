@@ -184,6 +184,7 @@ const getStatusBadge = (status) => {
           Cancelled
         </Badge>
       );
+
     case "Not Done":
       return (
         <Badge className="flex items-center gap-1 text-rose-600 border-rose-300 bg-rose-50">
@@ -191,6 +192,7 @@ const getStatusBadge = (status) => {
           Not Done
         </Badge>
       );
+
     default:
       return <Badge variant="outline">{status}</Badge>;
   }
@@ -220,15 +222,16 @@ const TaskActions = ({
   const stopped = task.status == "Stopped";
   const isFms = task.taskType == "FmsInstanceTask";
   const isWaitingForParent = Boolean(task?.waitingForParent);
+
   return (
-    <div className="flex gap-1">
-      {/* Checklist Button */}
+    <div className="grid grid-cols-4 gap-1 w-[136px]">
+      {/* Row 1: Checklist, Form, Submissions, Mark Done */}
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-gray-600 hover:bg-gray-50"
+            className="h-7 w-7 text-gray-600 hover:bg-gray-100"
             onClick={() => onChecklist(task)}
             disabled={
               !task.checklist ||
@@ -237,7 +240,7 @@ const TaskActions = ({
               stopped
             }
           >
-            <ClipboardList className="h-4 w-4" />
+            <ClipboardList className="h-3.5 w-3.5" />
           </Button>
         </TooltipTrigger>
         <TooltipContent>
@@ -250,7 +253,7 @@ const TaskActions = ({
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-gray-600 hover:bg-gray-50"
+            className="h-7 w-7 text-gray-600 hover:bg-gray-100"
             onClick={() => handleCompleteClick(task)}
             disabled={
               !task.createdForm ||
@@ -259,7 +262,7 @@ const TaskActions = ({
               stopped
             }
           >
-            <ListChecks className="h-4 w-4" />
+            <ListChecks className="h-3.5 w-3.5" />
           </Button>
         </TooltipTrigger>
         <TooltipContent>
@@ -273,7 +276,7 @@ const TaskActions = ({
             disabled={!isFms || !task?.submissionData}
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-indigo-600 hover:bg-indigo-50"
+            className="h-7 w-7 text-indigo-600 hover:bg-indigo-50"
             onClick={() => {
               setSelectedSubmissionTask(task);
               setSubmissionModalOpen(true);
@@ -302,10 +305,10 @@ const TaskActions = ({
               }
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-green-600 hover:bg-green-50"
+              className="h-7 w-7 text-green-600 hover:bg-green-50"
               onClick={() => onToggleComplete(task)}
             >
-              <CheckCircle className="h-4 w-4" />
+              <CheckCircle className="h-3.5 w-3.5" />
             </Button>
           </span>
         </TooltipTrigger>
@@ -318,7 +321,7 @@ const TaskActions = ({
         </TooltipContent>
       </Tooltip>
 
-      {/* Not Done Button */}
+      {/* Row 2: Not Done, Conversation, Raise Query */}
       <Tooltip>
         <TooltipTrigger asChild>
           <span>
@@ -333,10 +336,10 @@ const TaskActions = ({
               }
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-red-600 hover:bg-red-50"
+              className="h-7 w-7 text-red-600 hover:bg-red-50"
               onClick={() => handleNotDoneClick(task)}
             >
-              <XCircle className="h-4 w-4" />
+              <XCircle className="h-3.5 w-3.5" />
             </Button>
           </span>
         </TooltipTrigger>
@@ -351,12 +354,12 @@ const TaskActions = ({
 
       <Tooltip>
         <TooltipTrigger asChild>
-          <div className="relative">
+          <div className="relative inline-flex">
             <Button
               disabled={assignedByUser?._id === assignedToUser?._id || notDone}
               size="icon"
               variant="ghost"
-              className="h-8 w-8 rounded-full text-blue-600 bg-blue-50 hover:bg-blue-100 hover:text-blue-700 transition-all duration-200"
+              className="h-7 w-7 rounded-full text-blue-600 bg-blue-50 hover:bg-blue-100 hover:text-blue-700 transition-all duration-200"
               onClick={() => {
                 setSelectedQueryTask(task);
                 setQueryDrawerOpen(true);
@@ -367,11 +370,11 @@ const TaskActions = ({
                 }));
               }}
             >
-              <MessageCircle className="h-4 w-4" />
+              <MessageCircle className="h-3.5 w-3.5" />
             </Button>
 
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 flex items-center justify-center text-[10px] font-bold text-white bg-red-500 rounded-full shadow">
+              <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-1 flex items-center justify-center text-[9px] font-bold text-white bg-red-500 rounded-full shadow">
                 {unreadCount > 99 ? "99+" : unreadCount}
               </span>
             )}
@@ -388,13 +391,13 @@ const TaskActions = ({
             disabled={assignedByUser?._id === assignedToUser?._id || notDone}
             size="icon"
             variant="ghost"
-            className="h-8 w-8 rounded-full text-orange-600 bg-orange-50 hover:bg-orange-100 hover:text-orange-700 transition-all duration-200"
+            className="h-7 w-7 rounded-full text-orange-600 bg-orange-50 hover:bg-orange-100 hover:text-orange-700 transition-all duration-200"
             onClick={() => {
               setSelectedQueryTask(task);
               setRaiseQueryModalOpen(true);
             }}
           >
-            <MessageSquarePlus className="h-4 w-4" />
+            <MessageSquarePlus className="h-3.5 w-3.5" />
           </Button>
         </TooltipTrigger>
         <TooltipContent>
@@ -768,7 +771,7 @@ const FilterBar = ({
   selectedFilterTaskType,
   setSelectedFilterTaskType,
   selectedFilterStatus,
-  onFilterStatusChange, // 🟢 SYNCHRONIZED DROPDOWN CHANGE
+  onFilterStatusChange,
   showExport = false,
   onExport,
   isExporting,
@@ -778,62 +781,99 @@ const FilterBar = ({
   isDoThisEnable,
   isFMSEnable,
 }) => (
-  <div className="flex flex-col md:flex-row gap-3 mb-1 p-4 bg-gray-50 rounded-lg border">
-    <div className="relative flex-1">
-      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-      <Input
-        placeholder="Search by Task ID or Title..."
-        className="pl-10 bg-white"
-        value={searchTerm}
-        onChange={(e) => setSearchTerm(e.target.value)}
-      />
-    </div>
-    <div>
-      <RangePicker
-        value={dateRange}
-        onChange={(dates) => setDateRange(dates)}
-        format="DD MMM YYYY"
-        style={{ height: "36px" }}
-      />
-    </div>
-
-    <div className="flex flex-col sm:flex-row gap-2 flex-1">
-      <Select
-        value={selectedFilterStatus}
-        onValueChange={onFilterStatusChange} // 🟢 SYNCHRONIZED DROPDOWN CHANGE
-      >
-        <SelectTrigger className="w-full bg-white">
-          <SelectValue placeholder="All Statuses" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">All Statuses</SelectItem>
-          <SelectItem value="Pending">Pending</SelectItem>
-          <SelectItem value="Completed">Completed</SelectItem>
-          <SelectItem value="Not Done">Not Done</SelectItem>
-          <SelectItem value="Overdue">Overdue</SelectItem>
-          <SelectItem value="Delayed">Delayed</SelectItem>
-          {isFMSEnable && <SelectItem value="Stopped">Stopped</SelectItem>}
-        </SelectContent>
-      </Select>
-    </div>
-
-    {showExport && (
-      <Button
-        className="bg-gray-800 hover:bg-gray-900 text-white whitespace-nowrap"
-        onClick={onExport}
-        disabled={isExporting}
-      >
-        {isExporting ? (
-          <>
-            <RefreshCcw className="mr-2 h-4 w-4 animate-spin" /> Exporting...
-          </>
-        ) : (
-          <>
-            <Upload className="mr-2 h-4 w-4" /> Export CSV
-          </>
+  <div className="mb-2 rounded-xl border border-slate-200/90 bg-white shadow-2xs overflow-hidden">
+    <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-2.5 p-3 bg-gradient-to-b from-slate-50/70 to-white">
+      {/* Search Input */}
+      <div className="relative flex-1 min-w-[220px]">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400 pointer-events-none" />
+        <Input
+          placeholder="Search by Task ID or Title..."
+          className="h-9 pl-9 pr-8 rounded-lg border-slate-200 bg-white text-xs text-slate-800 placeholder:text-slate-400 shadow-2xs focus-visible:border-indigo-400 focus-visible:ring-2 focus-visible:ring-indigo-500/15 transition-all"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
+        {searchTerm && (
+          <button
+            type="button"
+            onClick={() => setSearchTerm("")}
+            title="Clear search"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-semibold cursor-pointer"
+          >
+            ✕
+          </button>
         )}
-      </Button>
-    )}
+      </div>
+
+      {/* Date Range Picker */}
+      <div className="shrink-0">
+        <RangePicker
+          value={dateRange}
+          onChange={(dates) => setDateRange(dates)}
+          format="DD MMM YYYY"
+          className="w-full lg:w-auto !rounded-lg !border-slate-200 !text-xs shadow-2xs hover:!border-slate-300"
+          style={{ height: "36px" }}
+        />
+      </div>
+
+      {/* Status Dropdown */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+        <Select
+          value={selectedFilterStatus}
+          onValueChange={onFilterStatusChange}
+        >
+          <SelectTrigger className="h-9 w-full sm:w-[165px] rounded-lg border-slate-200 bg-white text-xs font-medium text-slate-700 shadow-2xs hover:border-slate-300 focus:ring-2 focus:ring-indigo-500/15">
+            <SelectValue placeholder="All Statuses" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all" className="text-xs">
+              All Statuses
+            </SelectItem>
+            <SelectItem value="Pending" className="text-xs">
+              Pending
+            </SelectItem>
+            <SelectItem value="Completed" className="text-xs">
+              Completed
+            </SelectItem>
+            <SelectItem value="Not Done" className="text-xs">
+              Not Done
+            </SelectItem>
+            <SelectItem value="Overdue" className="text-xs">
+              Overdue
+            </SelectItem>
+            <SelectItem value="Delayed" className="text-xs">
+              Delayed
+            </SelectItem>
+            {isFMSEnable && (
+              <SelectItem value="Stopped" className="text-xs">
+                Stopped
+              </SelectItem>
+            )}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Export Action */}
+      {showExport && (
+        <Button
+          type="button"
+          className="h-9 px-3.5 rounded-lg bg-slate-900 hover:bg-indigo-600 text-white text-xs font-semibold whitespace-nowrap shadow-2xs transition-colors cursor-pointer shrink-0"
+          onClick={onExport}
+          disabled={isExporting}
+        >
+          {isExporting ? (
+            <>
+              <RefreshCcw className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+              Exporting...
+            </>
+          ) : (
+            <>
+              <Upload className="mr-1.5 h-3.5 w-3.5" />
+              Export CSV
+            </>
+          )}
+        </Button>
+      )}
+    </div>
   </div>
 );
 
@@ -921,17 +961,14 @@ const TodayTasksTable = ({
   };
 
   return (
-    <div className="overflow-x-auto border rounded-lg bg-white">
-      <Table>
-        <TableHeader className="bg-gray-50">
+    <div className="border rounded-lg bg-white overflow-hidden">
+      <Table storageKey={`fms-tasks-table-${tableColumns.length}`}>
+        <TableHeader>
           <TableRow>
             <TableHead>Sr. No.</TableHead>
             <TableHead>Task Title</TableHead>
             {tableColumns.map(([key, colMeta]) => (
-              <TableHead
-                key={key}
-                className="font-semibold text-blue-700 whitespace-nowrap"
-              >
+              <TableHead key={key} className="font-semibold whitespace-nowrap">
                 {colMeta.label}
               </TableHead>
             ))}
@@ -941,7 +978,7 @@ const TodayTasksTable = ({
             <TableHead>Frequency</TableHead>
             <TableHead>Time Left</TableHead>
             <TableHead>Status</TableHead>
-            {canUpdate && <TableHead>Actions</TableHead>}{" "}
+            {canUpdate && <TableHead>Actions</TableHead>}
           </TableRow>
         </TableHeader>
 
@@ -1276,7 +1313,7 @@ const TodayTasksTable = ({
           ) : (
             <TableRow>
               <TableCell
-                colSpan={8 + tableColumns.length}
+                colSpan={(canUpdate ? 9 : 8) + tableColumns.length}
                 className="text-center py-8 text-gray-500"
               >
                 No tasks found for this filter
@@ -1383,7 +1420,7 @@ const FmsTasks = () => {
   const [selectedFilterTaskType, setSelectedFilterTaskType] = useState("all");
   const [selectedFilterStatus, setSelectedFilterStatus] = useState("all");
 
-  // 🟢 BIDIRECTIONAL SYNCHRONIZATION: DROPDOWN SELECT -> STATS CARD SELECTION
+  // BIDIRECTIONAL SYNCHRONIZATION: DROPDOWN SELECT -> STATS CARD SELECTION
   const handleDropdownStatusChange = (val) => {
     setSelectedFilterStatus(val);
     setLocalCurrentPage(1);
@@ -1603,12 +1640,6 @@ const FmsTasks = () => {
           ? new Date(task.dueDate).toLocaleDateString()
           : "-",
         Delay: task?.delay || "-",
-        // "Created At": task?.createdAt
-        //   ? new Date(task.createdAt).toLocaleString()
-        //   : "-",
-        // "Updated At": task?.updatedAt
-        //   ? new Date(task.updatedAt).toLocaleString()
-        //   : "-",
       }));
 
       const worksheet = XLSX.utils.json_to_sheet(dataToExport);
@@ -1626,7 +1657,7 @@ const FmsTasks = () => {
     }
   };
 
-  // 🟢 BIDIRECTIONAL SYNCHRONIZATION: STATS CARD CLICK -> DROPDOWN SELECTION
+  // BIDIRECTIONAL SYNCHRONIZATION: STATS CARD CLICK -> DROPDOWN SELECTION
   const handleStatClick = (statType) => {
     setSelectedStatFilter(statType);
     setLocalCurrentPage(1);
@@ -2041,13 +2072,22 @@ const FmsTasks = () => {
     return <div className="p-6 text-red-500">Error: {error}</div>;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 p-6">
-      <div className="mx-auto">
-        <Card className="shadow-xl border-0 overflow-hidden">
-          <div className="flex justify-between items-center px-6">
-            <h1 className="text-2xl font-bold">FMS Task</h1>
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 p-4 py-4">
+      <div className="shadow-xl border-0 overflow-hidden rounded-xl bg-white">
+        <div className="px-4 pt-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700 px-5 py-4 text-white shadow-sm">
+            <div>
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
+                FMS Task
+              </h1>
+              <p className="mt-0.5 text-xs sm:text-sm text-blue-100/90">
+                Monitor and manage flow management system steps and deadlines
+              </p>
+            </div>
+
             <Button
-              variant="outline"
+              type="button"
+              variant="secondary"
               size="sm"
               onClick={() => {
                 dispatch(fetchTaskCounts(currentUser._id));
@@ -2081,117 +2121,126 @@ const FmsTasks = () => {
                   }),
                 );
               }}
+              className="self-start sm:self-auto bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-xs shadow-none cursor-pointer"
             >
-              <RefreshCcw className="w-4 h-4 mr-2" /> Refresh Stats
+              <RefreshCcw className="w-3.5 h-3.5 mr-1.5" />
+              Refresh Stats
             </Button>
           </div>
+        </div>
 
-          <CardContent className="px-6 pb-6">
-            <StatsCards
-              counts={taskCounts}
-              selectedStat={selectedStatFilter}
-              onStatClick={handleStatClick}
+        <div className="p-4">
+          <StatsCards
+            counts={taskCounts}
+            selectedStat={selectedStatFilter}
+            onStatClick={handleStatClick}
+          />
+
+          <Tabs
+            value={activeTab}
+            onValueChange={handleTabChange}
+            className="space-y-4"
+          >
+            <TabsList className="grid w-full grid-cols-2 p-1 bg-gray-100 rounded-lg">
+              <TabsTrigger value="today">Today's Task (Pending)</TabsTrigger>
+              <TabsTrigger value="upcoming">Upcoming Tasks</TabsTrigger>
+            </TabsList>
+
+            <FilterBar
+              searchTerm={searchTerm}
+              setSearchTerm={setSearchTerm}
+              selectedFilterTaskType={selectedFilterTaskType}
+              setSelectedFilterTaskType={setSelectedFilterTaskType}
+              selectedFilterStatus={selectedFilterStatus}
+              onFilterStatusChange={handleDropdownStatusChange}
+              showExport={true}
+              onExport={handleExport}
+              isExporting={isExporting}
+              selectedStatFilter={selectedStatFilter}
+              dateRange={dateRange}
+              setDateRange={setDateRange}
+              isDoThisEnable={isDoThisEnable}
+              isFMSEnable={isFMSEnable}
             />
 
-            <Tabs
-              value={activeTab}
-              onValueChange={handleTabChange}
-              className="space-y-6"
-            >
-              <TabsList className="grid w-full grid-cols-2 p-1 bg-gray-100 rounded-lg">
-                <TabsTrigger value="today">Today's Task (Pending)</TabsTrigger>
-                <TabsTrigger value="upcoming">Upcoming Tasks</TabsTrigger>
-              </TabsList>
-
-              <FilterBar
-                searchTerm={searchTerm}
-                setSearchTerm={setSearchTerm}
-                selectedFilterTaskType={selectedFilterTaskType}
-                setSelectedFilterTaskType={setSelectedFilterTaskType}
-                selectedFilterStatus={selectedFilterStatus}
-                onFilterStatusChange={handleDropdownStatusChange} // 🟢 SYNCHRONIZED STATUS CHANGE
-                showExport={true}
-                onExport={handleExport}
-                isExporting={isExporting}
-                selectedStatFilter={selectedStatFilter}
-                dateRange={dateRange}
-                setDateRange={setDateRange}
-                isDoThisEnable={isDoThisEnable}
-                isFMSEnable={isFMSEnable}
-              />
-
-              <div className="space-y-4">
-                {status === "loading" || isFetching ? (
-                  <div className="text-center py-10 flex flex-col items-center gap-2">
-                    <RefreshCcw className="animate-spin h-6 w-6 text-blue-500" />
-                    <p>Loading tasks...</p>
+            <div className="space-y-4">
+              {status === "loading" || isFetching ? (
+                <div className="flex flex-col items-center justify-center py-12 px-4 rounded-xl border border-slate-200/80 bg-white shadow-2xs text-center">
+                  <div className="flex items-center justify-center h-11 w-11 rounded-full bg-indigo-50 border border-indigo-100 mb-3">
+                    <RefreshCcw className="h-5 w-5 text-indigo-600 animate-spin" />
                   </div>
-                ) : (
-                  <>
-                    {selectedStatFilter === "total" && (
-                      <div className="text-sm font-bold text-blue-600 mb-2">
-                        Showing All Assigned Tasks
-                      </div>
-                    )}
-                    {selectedStatFilter === "overdue" && (
-                      <div className="text-sm font-bold text-red-600 mb-2">
-                        Showing Overdue Pending Tasks
-                      </div>
-                    )}
-                    {selectedStatFilter === "pending" && (
-                      <div className="text-sm font-bold text-yellow-600 mb-2">
-                        Showing Pending Tasks
-                      </div>
-                    )}
+                  <p className="text-sm font-semibold text-slate-800">
+                    Loading tasks...
+                  </p>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Fetching the latest records, please wait
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {selectedStatFilter === "total" && (
+                    <div className="text-sm font-bold text-blue-600 mb-2">
+                      Showing All Assigned Tasks
+                    </div>
+                  )}
+                  {selectedStatFilter === "overdue" && (
+                    <div className="text-sm font-bold text-red-600 mb-2">
+                      Showing Overdue Pending Tasks
+                    </div>
+                  )}
+                  {selectedStatFilter === "pending" && (
+                    <div className="text-sm font-bold text-yellow-600 mb-2">
+                      Showing Pending Tasks
+                    </div>
+                  )}
 
-                    {searchTerm && (
-                      <div className="text-sm text-gray-600 mb-2">
-                        Searching for: "
-                        <span className="font-semibold">{searchTerm}</span>"
-                      </div>
-                    )}
+                  {searchTerm && (
+                    <div className="text-sm text-gray-600 mb-2">
+                      Searching for: "
+                      <span className="font-semibold">{searchTerm}</span>"
+                    </div>
+                  )}
 
-                    <TooltipProvider>
-                      <TodayTasksTable
-                        tasks={fetchedTasks}
-                        upcomingRecurringTasks={upcomingRecurringTasks}
-                        onEdit={handleEditClick}
-                        onChecklist={handleChecklistClick}
-                        onToggleComplete={handleToggleComplete}
-                        handleNotDoneClick={handleNotDoneClick}
-                        onDelete={handleDeleteClick}
-                        onViewDescription={(task) =>
-                          handleViewDescription(task.description)
-                        }
-                        currentPage={localCurrentPage}
-                        itemsPerPage={localItemsPerPage}
-                        allUsers={allUsers}
-                        handleCompleteClick={handleCompleteClick}
-                        setSelectedQueryTask={setSelectedQueryTask}
-                        setQueryDrawerOpen={setQueryDrawerOpen}
-                        setRaiseQueryModalOpen={setRaiseQueryModalOpen}
-                        unreadMap={unreadMap}
-                        setUnreadMap={setUnreadMap}
-                        setSubmissionModalOpen={setSubmissionModalOpen}
-                        setSelectedSubmissionTask={setSelectedSubmissionTask}
-                        canUpdate={canUpdate}
-                      />
-                    </TooltipProvider>
-
-                    <Pagination
-                      totalItems={totalTasks}
-                      itemsPerPage={localItemsPerPage}
-                      setItemsPerPage={setLocalItemsPerPage}
+                  <TooltipProvider>
+                    <TodayTasksTable
+                      tasks={fetchedTasks}
+                      upcomingRecurringTasks={upcomingRecurringTasks}
+                      onEdit={handleEditClick}
+                      onChecklist={handleChecklistClick}
+                      onToggleComplete={handleToggleComplete}
+                      handleNotDoneClick={handleNotDoneClick}
+                      onDelete={handleDeleteClick}
+                      onViewDescription={(task) =>
+                        handleViewDescription(task.description)
+                      }
                       currentPage={localCurrentPage}
-                      onPageChange={setLocalCurrentPage}
-                      isLoading={status === "loading"}
+                      itemsPerPage={localItemsPerPage}
+                      allUsers={allUsers}
+                      handleCompleteClick={handleCompleteClick}
+                      setSelectedQueryTask={setSelectedQueryTask}
+                      setQueryDrawerOpen={setQueryDrawerOpen}
+                      setRaiseQueryModalOpen={setRaiseQueryModalOpen}
+                      unreadMap={unreadMap}
+                      setUnreadMap={setUnreadMap}
+                      setSubmissionModalOpen={setSubmissionModalOpen}
+                      setSelectedSubmissionTask={setSelectedSubmissionTask}
+                      canUpdate={canUpdate}
                     />
-                  </>
-                )}
-              </div>
-            </Tabs>
-          </CardContent>
-        </Card>
+                  </TooltipProvider>
+
+                  <Pagination
+                    totalItems={totalTasks}
+                    itemsPerPage={localItemsPerPage}
+                    setItemsPerPage={setLocalItemsPerPage}
+                    currentPage={localCurrentPage}
+                    onPageChange={setLocalCurrentPage}
+                    isLoading={status === "loading"}
+                  />
+                </>
+              )}
+            </div>
+          </Tabs>
+        </div>
       </div>
 
       {/* DIALOGS */}

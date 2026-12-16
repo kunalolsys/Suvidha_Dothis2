@@ -3,11 +3,10 @@ import {
   CalendarClock,
   Search,
   Clock,
-  Send,
   FileText,
-  AlertCircle,
   CheckCircle2,
   RefreshCcw,
+  CalendarPlus,
 } from "lucide-react";
 import moment from "moment";
 import { toast } from "sonner";
@@ -37,10 +36,10 @@ import {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "../components/ui/tooltip"; // Ya "../components/ui/tooltip"
-import { CalendarPlus } from "lucide-react";
+} from "../components/ui/tooltip";
 import { useSelector } from "react-redux";
 import { getSubmodulePermissions } from "../utils/permissionUtils";
+
 const UserExtendTasksList = () => {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -57,6 +56,7 @@ const UserExtendTasksList = () => {
     "extendable_tasks",
     isSuper,
   );
+
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState(null);
@@ -94,12 +94,6 @@ const UserExtendTasksList = () => {
 
   const handleRequestSubmit = async () => {
     if (!selectedTask) return;
-    // if (extensionDays < 1 || extensionDays > masterConfig.maxExtensionDays) {
-    //   toast.error(
-    //     `Extension days 1 se ${masterConfig.maxExtensionDays} ke beech hone chahiye.`,
-    //   );
-    //   return;
-    // }
 
     setIsSubmitting(true);
     try {
@@ -139,38 +133,41 @@ const UserExtendTasksList = () => {
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 p-4 py-4">
       <div className="shadow-xl border-0 overflow-hidden rounded-xl bg-white">
         {/* Header Bar */}
-        <div className="p-4 py-4">
-          <div className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white p-4 border-y border-white/30 rounded-xl flex items-center justify-between">
+        <div className="px-4 pt-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700 px-5 py-4 text-white shadow-sm">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-white/20 rounded-lg backdrop-blur-xs">
-                <CalendarClock className="h-6 w-6 text-white" />
+              <div className="p-2 bg-white/15 border border-white/20 rounded-xl backdrop-blur-xs shrink-0">
+                <CalendarClock className="h-5 w-5 text-white" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold tracking-tight">
+                <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
                   Extendable Tasks
                 </h1>
-                <p className="text-xs text-blue-100 mt-0.5">
+                <p className="mt-0.5 text-xs sm:text-sm text-blue-100/90">
                   Due date window ke andar aane wale tasks jinki date extend
                   karwa sakte hain
                 </p>
               </div>
             </div>
+
             <Button
-              variant="outline"
+              type="button"
+              variant="secondary"
               size="sm"
               onClick={fetchTasks}
-              className="bg-white/10 hover:bg-white/20 text-white border-white/30"
+              className="self-start sm:self-auto bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-xs shadow-none cursor-pointer"
             >
-              <RefreshCcw className="h-4 w-4 mr-1.5" /> Refresh
+              <RefreshCcw className="w-3.5 h-3.5 mr-1.5" />
+              Refresh
             </Button>
           </div>
         </div>
 
-        <div className="p-4 pt-0">
+        <div className="p-4">
           {/* Top Metric Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
             <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200">
-              <CardContent className="p-4 flex items-center justify-between">
+              <CardContent className="p-3 flex items-center justify-between">
                 <div>
                   <p className="text-xs font-medium text-blue-600">
                     Total In Window
@@ -186,7 +183,7 @@ const UserExtendTasksList = () => {
             </Card>
 
             <Card className="bg-gradient-to-br from-emerald-50 to-emerald-100 border-emerald-200">
-              <CardContent className="p-4 flex items-center justify-between">
+              <CardContent className="p-3 flex items-center justify-between">
                 <div>
                   <p className="text-xs font-medium text-emerald-700">
                     Eligible to Request
@@ -202,7 +199,7 @@ const UserExtendTasksList = () => {
             </Card>
 
             <Card className="bg-gradient-to-br from-amber-50 to-amber-100 border-amber-200">
-              <CardContent className="p-4 flex items-center justify-between">
+              <CardContent className="p-3 flex items-center justify-between">
                 <div>
                   <p className="text-xs font-medium text-amber-700">
                     Pending Approvals
@@ -219,57 +216,70 @@ const UserExtendTasksList = () => {
           </div>
 
           {/* Search Filter Bar */}
-          <div className="flex gap-3 p-3 bg-gray-50 rounded-lg border mb-4">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <Input
-                placeholder="Search by Task ID or Title..."
-                className="pl-9 bg-white text-xs h-9"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
+          <div className="mb-3 rounded-xl border border-slate-200/90 bg-white shadow-2xs overflow-hidden">
+            <div className="flex items-center gap-2.5 p-3 bg-gradient-to-b from-slate-50/70 to-white">
+              <div className="relative flex-1 min-w-[220px]">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400 pointer-events-none" />
+                <Input
+                  placeholder="Search by Task ID or Title..."
+                  className="h-9 pl-9 pr-8 rounded-lg border-slate-200 bg-white text-xs text-slate-800 placeholder:text-slate-400 shadow-2xs focus-visible:border-indigo-400 focus-visible:ring-2 focus-visible:ring-indigo-500/15 transition-all"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+                {searchTerm && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchTerm("")}
+                    title="Clear search"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-semibold cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
-          {/* Table */}
-          <div className="overflow-x-auto border rounded-lg">
-            <Table>
-              <TableHeader className="bg-gray-50">
+          {/* Common Table */}
+          <TooltipProvider delayDuration={150}>
+            <Table
+              storageKey={`user-extend-tasks-${canUpdate ? 1 : 0}`}
+              isLoading={loading}
+              loadingText="Loading eligible tasks..."
+              emptyMessage="No tasks found in current window."
+            >
+              <TableHeader>
                 <TableRow>
                   <TableHead className="w-16">Sr. No.</TableHead>
                   <TableHead>Task ID</TableHead>
                   <TableHead>Task Title</TableHead>
                   <TableHead>Description</TableHead>
                   <TableHead>Current Due Date</TableHead>
-                  {/* <TableHead>Allowed Window</TableHead> */}
                   <TableHead>Status</TableHead>
                   {canUpdate && (
-                    <TableHead className="text-center">Action</TableHead>
+                    <TableHead pin="right" className="text-center">
+                      Actions
+                    </TableHead>
                   )}
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {loading ? (
-                  <TableRow>
-                    <TableCell colSpan={8} className="text-center py-10">
-                      <RefreshCcw className="h-6 w-6 animate-spin text-blue-500 mx-auto" />
-                    </TableCell>
-                  </TableRow>
-                ) : filteredTasks.length > 0 ? (
+                {!loading &&
+                  filteredTasks.length > 0 &&
                   filteredTasks.map((task, idx) => (
-                    <TableRow key={task._id} className="hover:bg-slate-50/70">
+                    <TableRow key={task._id}>
                       <TableCell>{idx + 1}</TableCell>
                       <TableCell className="font-mono text-xs font-semibold text-blue-600">
                         {task.TaskId || "-"}
                       </TableCell>
-                      <TableCell className="font-medium text-gray-900 max-w-xs truncate">
+                      <TableCell className="font-medium text-slate-900 max-w-xs truncate">
                         {task.title}
                       </TableCell>
                       <TableCell>
                         {task.description ? (
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <p className="max-w-[200px] truncate text-sm text-gray-700 cursor-default">
+                              <p className="max-w-[220px] truncate text-xs text-slate-600 cursor-default">
                                 {task.description}
                               </p>
                             </TooltipTrigger>
@@ -278,89 +288,70 @@ const UserExtendTasksList = () => {
                             </TooltipContent>
                           </Tooltip>
                         ) : (
-                          <span className="text-gray-400 text-sm">-</span>
+                          <span className="text-slate-400 text-xs">-</span>
                         )}
                       </TableCell>
-                      <TableCell className="text-xs text-gray-700 whitespace-nowrap">
+                      <TableCell className="text-xs text-slate-700 whitespace-nowrap">
                         {task.dueDate
                           ? moment(task.dueDate).format("DD MMM YYYY")
                           : "-"}
                       </TableCell>
-                      {/* <TableCell>
-                        <span className="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md border font-medium">
-                          Max +{masterConfig.maxExtensionDays} Days
-                        </span>
-                      </TableCell> */}
                       <TableCell>
                         <Badge
                           variant="outline"
-                          className="text-xs font-medium"
+                          className="text-xs font-medium bg-white"
                         >
                           {task.status}
                         </Badge>
                       </TableCell>
                       {canUpdate && (
                         <TableCell className="text-center">
-                          <TooltipProvider delayDuration={150}>
-                            <div className="flex items-center justify-center">
-                              {task.hasPendingRequest ? (
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <div className="inline-flex items-center justify-center h-8 w-8 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 cursor-default">
-                                      <Clock className="h-4 w-4 text-amber-600 animate-pulse" />
-                                    </div>
-                                  </TooltipTrigger>
-                                  <TooltipContent side="top">
-                                    <p className="text-xs">
-                                      Pending Approval (+
-                                      {
-                                        task.pendingDetails
-                                          ?.requestedExtensionDays
-                                      }{" "}
-                                      Days)
-                                    </p>
-                                  </TooltipContent>
-                                </Tooltip>
-                              ) : (
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      className="h-8 w-8 text-blue-600 bg-blue-50 hover:bg-blue-100 hover:text-blue-700 rounded-lg cursor-pointer transition-all duration-200"
-                                      onClick={() =>
-                                        handleOpenExtendModal(task)
-                                      }
-                                    >
-                                      <CalendarPlus className="h-4 w-4" />
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent side="top">
-                                    <p className="text-xs">
-                                      Request Date Extension
-                                    </p>
-                                  </TooltipContent>
-                                </Tooltip>
-                              )}
-                            </div>
-                          </TooltipProvider>
+                          <div className="flex items-center justify-center">
+                            {task.hasPendingRequest ? (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <div className="inline-flex items-center justify-center h-7 w-7 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 cursor-default">
+                                    <Clock className="h-3.5 w-3.5 text-amber-600 animate-pulse" />
+                                  </div>
+                                </TooltipTrigger>
+                                <TooltipContent side="top">
+                                  <p className="text-xs">
+                                    Pending Approval (+
+                                    {
+                                      task.pendingDetails
+                                        ?.requestedExtensionDays
+                                    }{" "}
+                                    Days)
+                                  </p>
+                                </TooltipContent>
+                              </Tooltip>
+                            ) : (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-7 w-7 text-blue-600 bg-blue-50 hover:bg-blue-100 hover:text-blue-700 rounded-lg cursor-pointer transition-colors"
+                                    onClick={() => handleOpenExtendModal(task)}
+                                  >
+                                    <CalendarPlus className="h-3.5 w-3.5" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent side="top">
+                                  <p className="text-xs">
+                                    Request Date Extension
+                                  </p>
+                                </TooltipContent>
+                              </Tooltip>
+                            )}
+                          </div>
                         </TableCell>
                       )}
                     </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell
-                      colSpan={8}
-                      className="text-center py-8 text-gray-500 text-xs"
-                    >
-                      No tasks found in current window.
-                    </TableCell>
-                  </TableRow>
-                )}
+                  ))}
               </TableBody>
             </Table>
-          </div>
+          </TooltipProvider>
         </div>
       </div>
 
@@ -371,15 +362,15 @@ const UserExtendTasksList = () => {
             <DialogTitle>Request Due Date Extension</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
-            <div className="bg-gray-50 p-3 rounded-lg border">
-              <p className="text-xs text-gray-500">Selected Task</p>
-              <p className="text-sm font-semibold text-gray-800">
+            <div className="bg-slate-50 p-3 rounded-lg border border-slate-200/80">
+              <p className="text-xs text-slate-500">Selected Task</p>
+              <p className="text-sm font-semibold text-slate-800 mt-0.5">
                 {selectedTask?.title}
               </p>
             </div>
 
             <div>
-              <Label className="text-xs font-semibold text-gray-700 mb-1 block">
+              <Label className="text-xs font-semibold text-slate-700 mb-1 block">
                 Additional Days (Max Allowed: {masterConfig.maxExtensionDays}{" "}
                 Days)
               </Label>
@@ -389,11 +380,12 @@ const UserExtendTasksList = () => {
                 max={masterConfig.maxExtensionDays}
                 value={extensionDays}
                 onChange={(e) => setExtensionDays(e.target.value)}
+                className="h-9 text-xs"
               />
             </div>
 
             <div>
-              <Label className="text-xs font-semibold text-gray-700 mb-1 block">
+              <Label className="text-xs font-semibold text-slate-700 mb-1 block">
                 Reason for Delay
               </Label>
               <textarea
@@ -401,16 +393,20 @@ const UserExtendTasksList = () => {
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder="State the reason why extension is required..."
-                className="w-full border rounded-lg p-2.5 text-xs bg-gray-50 outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full border border-slate-200 rounded-lg p-2.5 text-xs bg-white outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/15"
               />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsModalOpen(false)}>
+            <Button
+              variant="outline"
+              onClick={() => setIsModalOpen(false)}
+              className="h-9 text-xs"
+            >
               Cancel
             </Button>
             <Button
-              className="bg-blue-600 hover:bg-blue-700"
+              className="h-9 text-xs bg-blue-600 hover:bg-blue-700"
               onClick={handleRequestSubmit}
               disabled={isSubmitting}
             >
@@ -426,11 +422,16 @@ const UserExtendTasksList = () => {
           <DialogHeader>
             <DialogTitle>Full Task Description</DialogTitle>
           </DialogHeader>
-          <div className="py-4 text-xs text-gray-700 whitespace-pre-wrap leading-relaxed max-h-60 overflow-y-auto">
+          <div className="py-4 text-xs text-slate-700 whitespace-pre-wrap leading-relaxed max-h-60 overflow-y-auto">
             {fullDesc}
           </div>
           <DialogFooter>
-            <Button onClick={() => setDescDialogOpen(false)}>Close</Button>
+            <Button
+              onClick={() => setDescDialogOpen(false)}
+              className="h-9 text-xs"
+            >
+              Close
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

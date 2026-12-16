@@ -604,22 +604,18 @@ const BucketCreation = () => {
   return (
     <div className="min-h-screen bg-[#f4f7fb] p-6">
       <div className="mx-auto space-y-6">
-        <div className="relative overflow-hidden rounded-[36px] bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-500 p-8 shadow-2xl">
-          <div className="absolute right-[-50px] top-[-50px] opacity-10">
-            <Sparkles className="w-80 h-80 text-white" />
-          </div>
-
-          <div className="relative z-10 flex items-start gap-5">
-            <div className="bg-white/20 backdrop-blur-xl p-4 rounded-3xl border border-white/20">
-              <ShieldCheck className="w-8 h-8 text-white" />
+        <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700 px-5 py-4 text-white shadow-sm">
+          <div className="relative z-10 flex items-center gap-3">
+            <div className="p-2 bg-white/15 border border-white/20 rounded-xl backdrop-blur-xs shrink-0 flex items-center justify-center">
+              <ShieldCheck className="w-5 h-5 text-white" />
             </div>
 
             <div>
-              <h1 className="text-4xl font-bold text-white tracking-tight">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
                 {isEditMode ? "Edit Task Bucket" : "Create Task Bucket"}
               </h1>
 
-              <p className="text-blue-100 mt-2 text-base max-w-3xl leading-relaxed">
+              <p className="text-blue-100/90 mt-0.5 text-xs sm:text-sm max-w-3xl">
                 {isEditMode
                   ? "Update bucket details, assignment settings, schedules, dependencies, and execution configuration."
                   : "Create structured task buckets with assignment rules, schedules, dependencies, attachments, and execution workflows."}
@@ -631,19 +627,33 @@ const BucketCreation = () => {
         <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
           <div className="xl:col-span-3 space-y-6">
             <Card className="rounded-[30px] border-0 shadow-xl">
-              <CardHeader className="border-b bg-slate-50 rounded-t-[30px]">
-                <CardTitle className="flex items-center gap-2 justify-between">
-                  <div className="items-center flex gap-2">
-                    <Users className="w-5 h-5 text-blue-600" />
-                    Assignment Configuration
+              <CardHeader className="border-b border-slate-200/80 bg-slate-50/75 px-5 py-3.5 rounded-t-xl">
+                <CardTitle className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 border border-blue-100 text-blue-600 shrink-0">
+                      <Users className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-semibold text-slate-900 leading-tight">
+                        Assignment Configuration
+                      </h3>
+                      <p className="text-xs font-normal text-slate-500">
+                        Configure assignee, department, and bulk bucket upload
+                      </p>
+                    </div>
                   </div>
+
                   <Button
+                    type="button"
                     variant="outline"
+                    size="sm"
                     onClick={() => setIsBucketBulkUploadOpen(true)}
+                    className="h-9 px-3 rounded-lg border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-2xs cursor-pointer shrink-0"
                   >
-                    <UploadCloud className="mr-2 h-4 w-4" /> Bulk Upload
+                    <UploadCloud className="mr-1.5 h-3.5 w-3.5 text-indigo-600" />
+                    Bulk Upload
                   </Button>
-                </CardTitle>{" "}
+                </CardTitle>
               </CardHeader>
               <CardContent className="p-6 space-y-5">
                 {assignmentMode === "Role" ? (
@@ -755,10 +765,19 @@ const BucketCreation = () => {
             </Card>
 
             <Card className="rounded-[30px] border-0 shadow-xl">
-              <CardHeader className="border-b bg-slate-50 rounded-t-[30px]">
-                <CardTitle className="flex items-center gap-2">
-                  <Flag className="w-5 h-5 text-indigo-600" />
-                  Task Details
+              <CardHeader className="border-b border-slate-200/80 bg-slate-50/75 px-5 py-3.5 rounded-t-xl">
+                <CardTitle className="flex items-center gap-2.5">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 border border-indigo-100 text-indigo-600 shrink-0">
+                    <Flag className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900 leading-tight">
+                      Task Details
+                    </h3>
+                    <p className="text-xs font-normal text-slate-500">
+                      Define title, description, priority, and task metadata
+                    </p>
+                  </div>
                 </CardTitle>
               </CardHeader>
 
@@ -947,10 +966,19 @@ const BucketCreation = () => {
             <Card className="rounded-[30px] border-0 shadow-xl sticky top-5 overflow-hidden">
               <div className="h-2 bg-gradient-to-r from-blue-500 via-indigo-500 to-cyan-500" />
 
-              <CardHeader className="border-b bg-slate-50">
-                <CardTitle className="flex items-center gap-2">
-                  <Users className="w-5 h-5 text-blue-600" />
-                  Assignee Preview
+              <CardHeader className="border-b border-slate-200/80 bg-slate-50/75 px-5 py-3.5 rounded-t-xl">
+                <CardTitle className="flex items-center gap-2.5">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 border border-blue-100 text-blue-600 shrink-0">
+                    <Users className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900 leading-tight">
+                      Assignee Preview
+                    </h3>
+                    <p className="text-xs font-normal text-slate-500">
+                      Review selected employees, roles, and department mappings
+                    </p>
+                  </div>
                 </CardTitle>
               </CardHeader>
 

@@ -10,6 +10,8 @@ import {
   User,
   Building2,
   Eye,
+  Download,
+  Upload,
 } from "lucide-react";
 import * as XLSX from "xlsx";
 
@@ -32,7 +34,6 @@ import {
 import { Badge } from "../../components/ui/badge";
 import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { Download, Upload } from "lucide-react";
 import { fetchTemplates } from "../../redux/slices/fms/fmsSlice";
 import DataPagination from "../../components/ui/commonPagination";
 import { toast } from "sonner";
@@ -50,7 +51,7 @@ const getDurationBadge = (duration) => {
     return (
       <Badge
         variant="default"
-        className="bg-blue-100 text-blue-800 hover:bg-blue-100 border border-blue-200 text-sm px-2 py-1"
+        className="bg-blue-100 text-blue-800 hover:bg-blue-100 border border-blue-200 text-xs font-medium px-2 py-0.5"
       >
         Timeless
       </Badge>
@@ -60,7 +61,7 @@ const getDurationBadge = (duration) => {
     return (
       <Badge
         variant="default"
-        className="bg-purple-100 text-purple-800 hover:bg-purple-100 border border-purple-200 text-sm px-2 py-1"
+        className="bg-purple-100 text-purple-800 hover:bg-purple-100 border border-purple-200 text-xs font-medium px-2 py-0.5"
       >
         Fixed Period
       </Badge>
@@ -79,6 +80,7 @@ const FmsTemplates = () => {
   const currentUser = useSelector((state) => state.users.currentUser);
   const role = currentUser?.role?.name;
   const { permissions, isSuper } = useSelector((state) => state.permissions);
+  const [loadingTemplates, setLoadingTemplates] = useState(false);
 
   // Destructure clean capability flags
   const { canCreate, canRead, canUpdate, canDelete } = getSubmodulePermissions(
@@ -86,12 +88,14 @@ const FmsTemplates = () => {
     "fms_templates",
     isSuper,
   );
+
   // Import states
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [importFile, setImportFile] = useState(null);
   const [parsedTemplates, setParsedTemplates] = useState([]);
   const [importLoading, setImportLoading] = useState(false);
   const fileInputRef = useRef(null);
+
   // Download sample handler
   const handleDownloadSample = () => {
     const sampleData = [
@@ -113,7 +117,6 @@ const FmsTemplates = () => {
       },
     ];
 
-    // ✅ Define headers explicitly (important for CSV consistency)
     const headers = [
       "templateName",
       "description",
@@ -123,20 +126,15 @@ const FmsTemplates = () => {
       "endDate",
     ];
 
-    // ✅ Convert to CSV
     const csvRows = [];
-
-    // Header row
     csvRows.push(headers.join(","));
 
-    // Data rows
     sampleData.forEach((row) => {
       const values = headers.map((header) => {
         let cell = row[header] ?? "";
 
-        // Escape commas, quotes, newlines
         if (typeof cell === "string") {
-          cell = cell.replace(/"/g, '""'); // escape quotes
+          cell = cell.replace(/"/g, '""');
           if (cell.includes(",") || cell.includes("\n")) {
             cell = `"${cell}"`;
           }
@@ -150,7 +148,6 @@ const FmsTemplates = () => {
 
     const csvString = csvRows.join("\n");
 
-    // ✅ Download file
     const blob = new Blob([csvString], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
 
@@ -165,6 +162,7 @@ const FmsTemplates = () => {
 
     toast.success("CSV sample file downloaded!");
   };
+
   // Handle file upload
   const handleFileUpload = (e) => {
     const file = e.target.files[0];
@@ -174,7 +172,7 @@ const FmsTemplates = () => {
 
     const fileName = file.name.toLowerCase();
 
-    // 🔥 JSON FILE
+    // JSON FILE
     if (fileName.endsWith(".json")) {
       const reader = new FileReader();
 
@@ -197,7 +195,7 @@ const FmsTemplates = () => {
       return;
     }
 
-    // 🔥 CSV OR XLSX
+    // CSV OR XLSX
     const reader = new FileReader();
 
     reader.onload = (e) => {
@@ -206,12 +204,9 @@ const FmsTemplates = () => {
 
         let workbook;
 
-        // XLSX / XLS
         if (fileName.endsWith(".xlsx") || fileName.endsWith(".xls")) {
           workbook = XLSX.read(data, { type: "binary" });
-        }
-        // CSV
-        else if (fileName.endsWith(".csv")) {
+        } else if (fileName.endsWith(".csv")) {
           workbook = XLSX.read(data, { type: "string" });
         } else {
           toast.error("Unsupported file type");
@@ -221,9 +216,8 @@ const FmsTemplates = () => {
         const sheetName = workbook.SheetNames[0];
         const sheet = workbook.Sheets[sheetName];
 
-        // Convert sheet → JSON
         const jsonData = XLSX.utils.sheet_to_json(sheet, {
-          defval: "", // keep empty fields
+          defval: "",
         });
 
         if (!jsonData.length) {
@@ -231,7 +225,6 @@ const FmsTemplates = () => {
           return;
         }
 
-        // ✅ Normalize keys (optional but recommended)
         const normalized = jsonData.map((row) => ({
           templateName: row.templateName || "",
           description: row.description || "",
@@ -251,7 +244,6 @@ const FmsTemplates = () => {
       }
     };
 
-    // ⚠️ Important: different read modes
     if (fileName.endsWith(".xlsx") || fileName.endsWith(".xls")) {
       reader.readAsBinaryString(file);
     } else {
@@ -305,26 +297,34 @@ const FmsTemplates = () => {
       }
     }
   };
+
   const handleFileClick = (e) => {
-    // clear previous file before opening picker
     setImportFile(null);
     setParsedTemplates([]);
-
-    // also reset input value (important)
     e.target.value = null;
   };
+
   const getTemplates = async () => {
-    const res = await dispatch(fetchTemplates({ page, limit, role })).unwrap();
-    setFmsTemplates(res.data);
-    setPagination(res.pagination);
+    setLoadingTemplates(true);
+    try {
+      const res = await dispatch(
+        fetchTemplates({ page, limit, role }),
+      ).unwrap();
+      setFmsTemplates(res.data);
+      setPagination(res.pagination);
+    } finally {
+      setLoadingTemplates(false);
+    }
   };
+
   useEffect(() => {
     getTemplates();
   }, [page, limit, role]);
+
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
-  // Note: selectedTemplateId unused but kept for future
   const [tasks, setTasks] = useState([]);
   const [loadingTasks, setLoadingTasks] = useState(false);
+
   const fetchTasks = async (templateId) => {
     setLoadingTasks(true);
     try {
@@ -337,21 +337,11 @@ const FmsTemplates = () => {
       setLoadingTasks(false);
     }
   };
+
   const handleOpenTasks = async (templateId) => {
-    // setSelectedTemplateId(templateId);
     setIsTaskModalOpen(true);
     fetchTasks(templateId);
   };
-  // const handleDeleteTemplate = async (templateId) => {
-  //   try {
-  //     await api.delete(`/fms/templates/${templateId}`);
-  //     toast.success("Template deleted successfully");
-  //     getTemplates();
-  //   } catch (err) {
-  //     console.error(err);
-  //     toast.error(err.response?.data?.message || "Failed to delete template");
-  //   }
-  // };
 
   const handleDeleteTemplate = (templateId) => {
     let reason = "";
@@ -387,7 +377,6 @@ const FmsTemplates = () => {
 
       onOk: async () => {
         try {
-          // 🔹 Try normal delete first
           await api.delete(`/fms/templates/${templateId}`, {
             data: { reason },
           });
@@ -397,13 +386,11 @@ const FmsTemplates = () => {
         } catch (err) {
           const message = err.response?.data?.message || "Delete failed";
 
-          // 🔴 If failed and force not checked
           if (!forceDelete) {
             toast.error(message);
-            throw new Error("Delete blocked"); // keep modal open
+            throw new Error("Delete blocked");
           }
 
-          // 🔥 Force delete
           try {
             await api.delete(`/fms/templates/${templateId}?force=true`, {
               data: { reason },
@@ -421,6 +408,7 @@ const FmsTemplates = () => {
       },
     });
   };
+
   const handleExportTemplates = async () => {
     try {
       const response = await api.get("/fms/templates/export", {
@@ -452,6 +440,7 @@ const FmsTemplates = () => {
       );
     }
   };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50/30 p-4">
       {/* Animated Background Elements */}
@@ -469,7 +458,7 @@ const FmsTemplates = () => {
                 FMS Templates
               </CardTitle>
             </div>
-            <div className="flex gap-2 w-full lg:w-auto justify-start lg:justify-end">
+            <div className="flex flex-wrap gap-2 w-full lg:w-auto justify-start lg:justify-end">
               <Button
                 variant="outline"
                 onClick={handleExportTemplates}
@@ -505,180 +494,146 @@ const FmsTemplates = () => {
             </div>
           </div>
         </CardHeader>
-        <CardContent className="pt-4">
-          <div className="overflow-x-auto">
-            <div className="rounded-lg border border-gray-200/50 overflow-hidden shadow-sm">
-              <Table>
-                <TableHeader className="bg-gray-50">
-                  <TableRow className="hover:bg-transparent">
-                    <TableHead className="font-semibold text-sm p-3">
-                      FMS ID
-                    </TableHead>
-                    <TableHead className="font-semibold text-sm p-3">
-                      TEMPLATE NAME
-                    </TableHead>
-                    <TableHead className="font-semibold text-sm p-3">
-                      DESCRIPTION
-                    </TableHead>
-                    <TableHead className="font-semibold text-sm p-3">
-                      FMS DURATION
-                    </TableHead>
-                    <TableHead className="font-semibold text-sm p-3">
-                      TASKS
-                    </TableHead>
-                    <TableHead className="font-semibold text-sm p-3">
-                      CREATED BY
-                    </TableHead>
-                    {/* 🟢 NEW COLUMN HEADER */}
-                    <TableHead className="font-semibold text-sm p-3">
-                      LINKED WITH FORM
-                    </TableHead>
-                    <TableHead className="font-semibold text-sm p-3">
-                      LAUNCHED
-                    </TableHead>
+        <CardContent className="">
+          <Table
+            storageKey="fms-templates-table"
+            isLoading={loadingTemplates}
+            loadingText="Loading FMS templates..."
+            emptyMessage="No templates found."
+          >
+            <TableHeader>
+              <TableRow>
+                <TableHead>FMS Id</TableHead>
+                <TableHead>Template Name</TableHead>
+                <TableHead>Description</TableHead>
+                <TableHead>FMS Duration</TableHead>
+                <TableHead>Tasks</TableHead>
+                <TableHead>Created By</TableHead>
+                <TableHead>Linked With Form</TableHead>
+                <TableHead>Launched</TableHead>
+                {(canUpdate || canDelete) && <TableHead>Actions</TableHead>}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {Array.isArray(fmsTemplates) &&
+                fmsTemplates.map((template) => (
+                  <TableRow
+                    key={template.id || template._id}
+                    className="transition-colors duration-200"
+                  >
+                    <TableCell className="font-medium p-3 text-sm">
+                      {template.fmsId}
+                    </TableCell>
+                    <TableCell className="p-3 text-sm">
+                      {template.templateName}
+                    </TableCell>
+                    <TableCell className="p-3 text-sm">
+                      {template.description}
+                    </TableCell>
+                    <TableCell className="p-3">
+                      {getDurationBadge(template.fmsDuration)}
+                    </TableCell>
+                    <TableCell className="p-3 text-sm">
+                      <div
+                        className="flex items-center gap-2 text-gray-600 cursor-pointer"
+                        onClick={() => handleOpenTasks(template._id)}
+                      >
+                        <ListTodo className="h-4 w-4" />
+                        <span className="px-2 py-0.5 text-xs bg-gray-100 rounded-md">
+                          {template.tasks?.length || 0}
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="p-3 text-sm">
+                      {template.user?.name || "—"}
+                    </TableCell>
+
+                    <TableCell className="p-3 text-sm">
+                      <span
+                        className={cn(
+                          "px-2 py-0.5 text-xs rounded-md font-medium",
+                          template.isLinkedWithForm
+                            ? "bg-purple-100 text-purple-700 border border-purple-200"
+                            : "bg-gray-100 text-gray-600 border border-gray-200",
+                        )}
+                      >
+                        {template.isLinkedWithForm ? "Yes" : "No"}
+                      </span>
+                    </TableCell>
+
+                    <TableCell className="p-3 text-sm">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={cn(
+                            "px-2 py-0.5 text-xs rounded-md font-medium",
+                            template.isLinkedWithForm
+                              ? "bg-blue-100 text-blue-700"
+                              : template.isLaunched
+                                ? "bg-green-100 text-green-700"
+                                : "bg-yellow-100 text-yellow-700",
+                          )}
+                        >
+                          {template.isLinkedWithForm
+                            ? "Form Linked"
+                            : template.isLaunched
+                              ? "Launched"
+                              : "Draft"}
+                        </span>
+                      </div>
+                    </TableCell>
+
                     {(canUpdate || canDelete) && (
-                      <TableHead className="font-semibold text-sm p-3">
-                        ACTIONS
-                      </TableHead>
+                      <TableCell className="p-3">
+                        <div className="flex gap-2">
+                          <div className="flex items-center gap-2">
+                            <Link
+                              to={`/fms-engine/view-template/${template._id}`}
+                              className="h-8 w-8 bg-green-100 text-green-600 rounded-md flex items-center justify-center hover:bg-green-200 transition-colors duration-200"
+                              title="View Template"
+                            >
+                              <Eye className="h-4 w-4" />
+                            </Link>
+
+                            {canUpdate && role === "Admin" && (
+                              <Link
+                                to={`/fms-engine/edit-template/${template._id}`}
+                                className="h-8 w-8 bg-blue-100 text-blue-600 rounded-md flex items-center justify-center hover:bg-blue-200 transition-colors duration-200"
+                                title="Edit Template"
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Link>
+                            )}
+                          </div>
+
+                          {canDelete &&
+                            (role === "Sr. Manager" || role === "Admin") && (
+                              <Popconfirm
+                                title="Delete Template"
+                                description="Are you sure you want to delete this template?"
+                                onConfirm={() =>
+                                  handleDeleteTemplate(template._id)
+                                }
+                                okText="Yes"
+                                cancelText="No"
+                                okButtonProps={{ danger: true }}
+                              >
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8 bg-red-100 text-red-600 rounded-md hover:bg-red-200 transition-colors duration-200"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </Popconfirm>
+                            )}
+                        </div>
+                      </TableCell>
                     )}
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {Array.isArray(fmsTemplates) && fmsTemplates.length > 0 ? (
-                    fmsTemplates.map((template) => (
-                      <TableRow
-                        key={template.id || template._id}
-                        className="hover:bg-gray-50 transition-colors duration-200"
-                      >
-                        <TableCell className="font-medium p-3 text-sm">
-                          {template.fmsId}
-                        </TableCell>
-                        <TableCell className="p-3 text-sm">
-                          {template.templateName}
-                        </TableCell>
-                        <TableCell className="p-3 text-sm">
-                          {template.description}
-                        </TableCell>
-                        <TableCell className="p-3">
-                          {getDurationBadge(template.fmsDuration)}
-                        </TableCell>
-                        <TableCell className="p-3 text-sm">
-                          <div
-                            className="flex items-center gap-2 text-gray-600 cursor-pointer"
-                            onClick={() => handleOpenTasks(template._id)}
-                          >
-                            <ListTodo className="h-4 w-4" />
-                            <span className="px-2 py-0.5 text-xs bg-gray-100 rounded-md">
-                              {template.tasks?.length || 0}
-                            </span>
-                          </div>
-                        </TableCell>
-                        <TableCell className="p-3 text-sm">
-                          {template.user?.name || "—"}
-                        </TableCell>
+                ))}
+            </TableBody>
+          </Table>
 
-                        {/* 🟢 NEW CELL: LINKED WITH FORM BADGE */}
-                        <TableCell className="p-3 text-sm">
-                          <span
-                            className={cn(
-                              "px-2 py-0.5 text-xs rounded-md font-medium",
-                              template.isLinkedWithForm
-                                ? "bg-purple-100 text-purple-700 border border-purple-200"
-                                : "bg-gray-100 text-gray-600 border border-gray-200",
-                            )}
-                          >
-                            {template.isLinkedWithForm ? "Yes" : "No"}
-                          </span>
-                        </TableCell>
-
-                        {/* 🟢 UPDATED CELL: DYNAMIC LAUNCHED STATUS LABEL */}
-                        <TableCell className="p-3 text-sm">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={cn(
-                                "px-2 py-0.5 text-xs rounded-md font-medium",
-                                template.isLinkedWithForm
-                                  ? "bg-blue-100 text-blue-700"
-                                  : template.isLaunched
-                                    ? "bg-green-100 text-green-700"
-                                    : "bg-yellow-100 text-yellow-700",
-                              )}
-                            >
-                              {template.isLinkedWithForm
-                                ? "Form Linked"
-                                : template.isLaunched
-                                  ? "Launched"
-                                  : "Draft"}
-                            </span>
-                          </div>
-                        </TableCell>
-
-                        {(canUpdate || canDelete) && (
-                          <TableCell className="p-3">
-                            <div className="flex gap-2">
-                              <div className="flex items-center gap-2">
-                                {/* Eye (View) Icon — Always Visible */}
-                                <Link
-                                  to={`/fms-engine/view-template/${template._id}`}
-                                  className="h-8 w-8 bg-green-100 text-green-600 rounded-md flex items-center justify-center hover:bg-green-200 transition-colors duration-200"
-                                  title="View Template"
-                                >
-                                  <Eye className="h-4 w-4" />
-                                </Link>
-
-                                {/* Edit Icon — Visible to Admin */}
-                                {canUpdate && role === "Admin" && (
-                                  <Link
-                                    to={`/fms-engine/edit-template/${template._id}`}
-                                    className="h-8 w-8 bg-blue-100 text-blue-600 rounded-md flex items-center justify-center hover:bg-blue-200 transition-colors duration-200"
-                                    title="Edit Template"
-                                  >
-                                    <Edit className="h-4 w-4" />
-                                  </Link>
-                                )}
-                              </div>
-
-                              {canDelete &&
-                                (role === "Sr. Manager" ||
-                                  role === "Admin") && (
-                                  <Popconfirm
-                                    title="Delete Template"
-                                    description="Are you sure you want to delete this template?"
-                                    onConfirm={() =>
-                                      handleDeleteTemplate(template._id)
-                                    }
-                                    okText="Yes"
-                                    cancelText="No"
-                                    okButtonProps={{ danger: true }}
-                                  >
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      className="h-8 w-8 bg-red-100 text-red-600 rounded-md hover:bg-red-200 transition-colors duration-200"
-                                    >
-                                      <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                  </Popconfirm>
-                                )}
-                            </div>
-                          </TableCell>
-                        )}
-                      </TableRow>
-                    ))
-                  ) : (
-                    <TableRow className="hover:bg-gray-50 transition-colors duration-200">
-                      <TableCell
-                        colSpan={10} // Adjusted for 10 total columns
-                        className="p-3 text-sm text-center text-gray-500"
-                      >
-                        No templates found.
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-          </div>
           <DataPagination
             page={page}
             limit={limit}
@@ -687,9 +642,10 @@ const FmsTemplates = () => {
             onPageChange={(p) => setPage(p)}
             onLimitChange={(l) => {
               setLimit(l);
-              setPage(1); // reset page when limit changes
+              setPage(1);
             }}
           />
+
           {/* Import Modal */}
           <Modal
             title="Import FMS Templates"
@@ -726,9 +682,6 @@ const FmsTemplates = () => {
           >
             <div className="space-y-4">
               <div>
-                {/* <label className="block text-sm font-medium mb-2">
-                  Upload JSON file
-                </label> */}
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -772,31 +725,6 @@ const FmsTemplates = () => {
                   </table>
                 </div>
               )}
-              {/* {parsedTemplates.length > 0 && (
-                <div>
-                  <label className="block text-sm font-medium mb-2">
-                    Preview ({parsedTemplates.length} templates)
-                  </label>
-                  <div className="max-h-48 overflow-auto border rounded-md p-3 bg-gray-50">
-                    {parsedTemplates.slice(0, 3).map((tpl, idx) => (
-                      <div
-                        key={idx}
-                        className="mb-2 p-2 bg-white rounded border"
-                      >
-                        <div className="font-medium">{tpl.templateName}</div>
-                        <div className="text-sm text-gray-600">
-                          {tpl.fmsDuration}
-                        </div>
-                      </div>
-                    ))}
-                    {parsedTemplates.length > 3 && (
-                      <p className="text-xs text-gray-500 mt-2">
-                        ... and {parsedTemplates.length - 3} more
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )} */}
             </div>
           </Modal>
 
@@ -820,12 +748,9 @@ const FmsTemplates = () => {
                     key={task._id}
                     className="flex items-start gap-3 p-3 border rounded-md hover:shadow-sm transition bg-white"
                   >
-                    {/* Left Accent */}
                     <div className="w-1.5 h-full bg-indigo-500 rounded-full mt-1" />
 
-                    {/* Content */}
                     <div className="flex-1">
-                      {/* Top Row */}
                       <div className="flex justify-between items-center">
                         <span className="text-sm font-semibold text-gray-800">
                           {task.taskId}
@@ -836,12 +761,10 @@ const FmsTemplates = () => {
                         </span>
                       </div>
 
-                      {/* Description */}
                       <p className="text-sm text-gray-600 mt-1 line-clamp-1">
                         {task.description}
                       </p>
 
-                      {/* Bottom Info */}
                       <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
                         <div className="flex items-center gap-1">
                           <User className="h-3.5 w-3.5" />
