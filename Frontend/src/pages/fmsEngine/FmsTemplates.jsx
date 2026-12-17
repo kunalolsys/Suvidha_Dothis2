@@ -79,7 +79,11 @@ const FmsTemplates = () => {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const currentUser = useSelector((state) => state.users.currentUser);
-  const role = currentUser?.role?.displayName || currentUser?.role?.name;
+  const role = (
+    currentUser?.role?.displayName ||
+    currentUser?.role?.name ||
+    ""
+  ).toLowerCase();
   const { permissions, isSuper } = useSelector((state) => state.permissions);
   const [loadingTemplates, setLoadingTemplates] = useState(false);
   const [duplicatingId, setDuplicatingId] = useState(null);
@@ -371,7 +375,7 @@ const FmsTemplates = () => {
             onChange={(e) => (reason = e.target.value)}
           />
 
-          {role == "Admin" && (
+          {role == "admin" && (
             <Checkbox onChange={(e) => (forceDelete = e.target.checked)}>
               Force delete (remove even if instances exist)
             </Checkbox>
@@ -631,7 +635,7 @@ const FmsTemplates = () => {
                             </Popconfirm>
                           )}
 
-                          {canUpdate && role === "Admin" && (
+                          {canUpdate && (
                             <Link
                               to={`/fms-engine/edit-template/${template._id}`}
                               className="h-8 w-8 bg-blue-100 text-blue-600 rounded-md flex items-center justify-center hover:bg-blue-200 transition-colors duration-200"
@@ -641,27 +645,26 @@ const FmsTemplates = () => {
                             </Link>
                           )}
 
-                          {canDelete &&
-                            (role === "Sr. Manager" || role === "Admin") && (
-                              <Popconfirm
-                                title="Delete Template"
-                                description="Are you sure you want to delete this template?"
-                                onConfirm={() =>
-                                  handleDeleteTemplate(template._id)
-                                }
-                                okText="Yes"
-                                cancelText="No"
-                                okButtonProps={{ danger: true }}
+                          {canDelete && (
+                            <Popconfirm
+                              title="Delete Template"
+                              description="Are you sure you want to delete this template?"
+                              onConfirm={() =>
+                                handleDeleteTemplate(template._id)
+                              }
+                              okText="Yes"
+                              cancelText="No"
+                              okButtonProps={{ danger: true }}
+                            >
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 bg-red-100 text-red-600 rounded-md hover:bg-red-200 transition-colors duration-200"
                               >
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-8 w-8 bg-red-100 text-red-600 rounded-md hover:bg-red-200 transition-colors duration-200"
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </Popconfirm>
-                            )}
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </Popconfirm>
+                          )}
                         </div>
                       </TableCell>
                     )}
